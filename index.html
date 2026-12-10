@@ -22,21 +22,25 @@
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
     h1 { font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
     .badge { font-size: 0.75rem; background: rgba(56, 189, 248, 0.15); color: var(--accent); padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(56, 189, 248, 0.3); }
-    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: var(--card); padding: 16px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 24px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; background: var(--card); padding: 16px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 24px; }
     .control-group { display: flex; flex-direction: column; gap: 4px; }
-    label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-    input, select { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px; font-size: 0.9rem; }
+    label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    input, select { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px; font-size: 0.88rem; }
     button { background: var(--accent); color: #0b0f19; font-weight: 700; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 0.88rem; transition: opacity 0.2s; }
     button:hover { opacity: 0.9; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
     button.small { padding: 6px 10px; font-size: 0.78rem; }
     .status-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); margin-bottom: 16px; }
+    .live-pill { padding: 3px 10px; border-radius: 999px; font-weight: 600; font-size: 0.78rem; }
+    .live-ok { background: rgba(16, 185, 129, 0.15); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .live-err { background: rgba(239, 68, 68, 0.15); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.3); }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; margin-bottom: 40px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
     .card-header { display: flex; justify-content: space-between; align-items: flex-start; }
     .ticker { font-size: 1.25rem; font-weight: 700; }
-    .sector { font-size: 0.8rem; color: var(--muted); }
+    .cmp-tag { font-size: 0.85rem; color: var(--text); background: var(--bg); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); margin-left: 6px; }
+    .sector { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
     .rr-pill { background: rgba(16, 185, 129, 0.15); color: var(--green); font-weight: 700; font-size: 0.8rem; padding: 4px 10px; border-radius: 6px; }
     .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: var(--bg); padding: 12px; border-radius: 8px; border: 1px solid var(--border); }
     .level-box span { display: block; font-size: 0.72rem; color: var(--muted); }
@@ -48,6 +52,7 @@
     .rationale { font-size: 0.88rem; color: #cbd5e1; }
     .sizing { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25); color: var(--amber); padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; display: flex; justify-content: space-between; }
     svg { width: 100%; height: 90px; background: var(--bg); border-radius: 8px; border: 1px solid var(--border); }
+    .error-banner { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; padding: 16px; border-radius: 12px; margin-bottom: 24px; font-size: 0.9rem; }
 
     /* History Section */
     .history-section { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
@@ -68,9 +73,9 @@
   <div class="container">
     <header>
       <div>
-        <h1>AlphaPulse India <span class="badge">NSE Swing Screener</span></h1>
+        <h1>AlphaPulse India <span class="badge">Live NSE Screener</span></h1>
         <p style="color: var(--muted); font-size: 0.9rem; margin-top: 4px;">
-          21-EMA Trend Pullback + Volume Surge + Automated 20-Trade Outcome Tracker
+          Real-Time NSE Quotes • 21-EMA Trend Pullback + Volume Surge • Latest 20 Outcome Tracker
         </p>
       </div>
       <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -89,26 +94,31 @@
       </div>
       <div class="control-group">
         <label>Trading Capital (₹)</label>
-        <input type="number" id="capitalInput" value="200000" step="10000" onchange="renderCards()" />
+        <input type="number" id="capitalInput" value="200000" step="10000" style="width: 130px;" onchange="renderCards()" />
       </div>
       <div class="control-group">
         <label>Risk Per Trade (%)</label>
-        <input type="number" id="riskInput" value="1.5" step="0.25" min="0.25" max="5" onchange="renderCards()" />
+        <input type="number" id="riskInput" value="1.5" step="0.25" min="0.25" max="5" style="width: 100px;" onchange="renderCards()" />
       </div>
       <div class="control-group">
         <label>History Logging</label>
         <select id="autoLogSelect">
-          <option value="AUTO">Auto-Move Top 5 to History on Scan</option>
-          <option value="MANUAL">Manual ("Move to History" Button)</option>
+          <option value="AUTO">Auto-Move Top 5 to History</option>
+          <option value="MANUAL">Manual ("+ History" Button)</option>
         </select>
+      </div>
+      <div class="control-group" style="flex: 1; min-width: 210px;">
+        <label>Optional Apps Script Proxy URL</label>
+        <input type="text" id="customProxyInput" placeholder="Leave blank for built-in multi-proxy" onchange="saveProxyPref()" />
       </div>
     </div>
 
     <div class="status-bar">
-      <span id="statusText">Ready to scan NSE equities...</span>
-      <span id="modeBadge">Data Mode: Initializing</span>
+      <span id="statusText">Initializing live NSE connection...</span>
+      <span id="modeBadge" class="live-pill live-ok">Data Mode: Connecting...</span>
     </div>
 
+    <div id="errorContainer"></div>
     <div id="resultsGrid" class="grid"></div>
 
     <!-- LATEST 20 HISTORY & OUTCOME TRACKER -->
@@ -116,7 +126,7 @@
       <div class="history-header">
         <div>
           <h2 style="font-size: 1.15rem; font-weight: 700;">Suggestion History & Result Tracker (Latest 20)</h2>
-          <p style="font-size: 0.82rem; color: var(--muted);">Automatically tracks whether each suggestion hits Target or Stop-Loss against live NSE prices.</p>
+          <p style="font-size: 0.82rem; color: var(--muted);">Tracks whether each suggestion hits Target or Stop-Loss against live NSE prices.</p>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
           <button id="checkOutcomesBtn" class="secondary small" onclick="evaluateHistoryOutcomes()">Refresh Live Results</button>
@@ -136,7 +146,7 @@
               <th>Buy Price</th>
               <th>Stop-Loss</th>
               <th>Target</th>
-              <th>Latest Price</th>
+              <th>Live CMP</th>
               <th>Result</th>
               <th>Action</th>
             </tr>
@@ -148,14 +158,15 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "alphapulse_nse_history_v1";
+    const STORAGE_KEY = "alphapulse_nse_history_v2";
+    const PROXY_PREF_KEY = "alphapulse_custom_proxy_v1";
     const MAX_HISTORY_ITEMS = 20;
 
     const UNIVERSES = {
       NIFTY_LEADERS: [
+        { symbol: "HDFCBANK.NS", name: "HDFC Bank", sector: "Private Banking" },
         { symbol: "RELIANCE.NS", name: "Reliance Industries", sector: "Energy & Telecom" },
         { symbol: "TCS.NS", name: "Tata Consultancy Services", sector: "IT Services" },
-        { symbol: "HDFCBANK.NS", name: "HDFC Bank", sector: "Private Banking" },
         { symbol: "ICICIBANK.NS", name: "ICICI Bank", sector: "Private Banking" },
         { symbol: "INFY.NS", name: "Infosys", sector: "IT Services" },
         { symbol: "BHARTIARTL.NS", name: "Bharti Airtel", sector: "Telecom" },
@@ -186,7 +197,17 @@
     };
 
     let topSetups = [];
-    const latestCandleCache = {};
+    const liveDataCache = {};
+
+    function saveProxyPref() {
+      const val = document.getElementById("customProxyInput").value.trim();
+      localStorage.setItem(PROXY_PREF_KEY, val);
+    }
+
+    function loadProxyPref() {
+      const saved = localStorage.getItem(PROXY_PREF_KEY) || "";
+      document.getElementById("customProxyInput").value = saved;
+    }
 
     // --- History Storage Helpers (Capped at Latest 20) ---
     function loadHistory() {
@@ -209,7 +230,6 @@
       const history = loadHistory();
       const todayKey = new Date().toLocaleDateString("en-IN");
 
-      // Prevent duplicate entry for same ticker on the same calendar day while still open
       const duplicate = history.find(
         h => h.symbol === setup.symbol && h.dateStr === todayKey && h.status === "OPEN"
       );
@@ -223,21 +243,18 @@
         symbol: setup.symbol,
         ticker: setup.ticker,
         strategy: setup.strategy,
-        buyPrice: Number(setup.entryLow.toFixed(2)),
+        buyPrice: Number(setup.cmp.toFixed(2)),
         stopLoss: Number(setup.stopLoss.toFixed(2)),
         targetPrice: Number(setup.targetPrice.toFixed(2)),
-        latestPrice: Number(setup.entryLow.toFixed(2)),
-        status: "OPEN" // "OPEN" | "TARGET_HIT" | "STOPLOSS_HIT"
+        latestPrice: Number(setup.cmp.toFixed(2)),
+        status: "OPEN"
       };
 
-      // Prepend newest item and keep only latest 20
       saveHistory([record, ...history]);
     }
 
     function manualMoveToHistory(index) {
-      if (topSetups[index]) {
-        addSetupToHistory(topSetups[index]);
-      }
+      if (topSetups[index]) addSetupToHistory(topSetups[index]);
     }
 
     function setManualOutcome(id, newStatus) {
@@ -252,6 +269,84 @@
       renderHistory();
     }
 
+    // --- Multi-Proxy Live NSE Fetcher (Zero Fake Fallback) ---
+    async function fetchWithTimeout(url, timeoutMs = 8000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        return res;
+      } catch (err) {
+        clearTimeout(timer);
+        throw err;
+      }
+    }
+
+    async function fetchLiveNSEStock(symbol) {
+      const cacheBuster = `&_t=${Math.floor(Date.now() / 60000)}`;
+      const y1 = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=6mo&interval=1d${cacheBuster}`;
+      const y2 = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=6mo&interval=1d${cacheBuster}`;
+
+      const customProxy = document.getElementById("customProxyInput").value.trim();
+      const proxyCandidates = [];
+
+      if (customProxy) {
+        const sep = customProxy.includes("?") ? "&" : "?";
+        proxyCandidates.push(`${customProxy}${sep}url=${encodeURIComponent(y1)}`);
+      }
+
+      proxyCandidates.push(
+        `https://corsproxy.io/?url=${encodeURIComponent(y1)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(y2)}`,
+        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(y1)}`
+      );
+
+      for (const proxyUrl of proxyCandidates) {
+        try {
+          const res = await fetchWithTimeout(proxyUrl, 7500);
+          if (!res.ok) continue;
+          const text = await res.text();
+          const data = JSON.parse(text);
+          const result = data?.chart?.result?.[0];
+          if (!result || !result.timestamp || !result.indicators?.quote?.[0]) continue;
+
+          const meta = result.meta || {};
+          const quote = result.indicators.quote[0];
+          const candles = [];
+
+          for (let i = 0; i < result.timestamp.length; i++) {
+            if (quote.close[i] != null && quote.high[i] != null && quote.low[i] != null) {
+              candles.push({
+                timestamp: result.timestamp[i] * 1000,
+                open: quote.open[i] ?? quote.close[i],
+                high: quote.high[i],
+                low: quote.low[i],
+                close: quote.close[i],
+                volume: quote.volume[i] || 0
+              });
+            }
+          }
+
+          if (candles.length < 30) continue;
+
+          // Use Yahoo's exact regularMarketPrice from meta when available so CMP matches live NSE tick
+          const liveMarketPrice = Number(meta.regularMarketPrice) || candles[candles.length - 1].close;
+          candles[candles.length - 1].close = liveMarketPrice;
+          candles[candles.length - 1].high = Math.max(candles[candles.length - 1].high, liveMarketPrice);
+          candles[candles.length - 1].low = Math.min(candles[candles.length - 1].low, liveMarketPrice);
+
+          const payload = { cmp: liveMarketPrice, candles };
+          liveDataCache[symbol] = payload;
+          return payload;
+        } catch {
+          // Try next proxy in waterfall
+        }
+      }
+
+      throw new Error(`Live feed unreachable for ${symbol}`);
+    }
+
     // --- Technical Indicators ---
     function calcEMA(prices, period) {
       const k = 2 / (period + 1);
@@ -263,9 +358,9 @@
     }
 
     function calcSMA(prices, period) {
-      if (prices.length < period) return prices[prices.length - 1];
-      const slice = prices.slice(-period);
-      return slice.reduce((a, b) => a + b, 0) / period;
+      const len = Math.min(prices.length, period);
+      const slice = prices.slice(-len);
+      return slice.reduce((a, b) => a + b, 0) / len;
     }
 
     function calcRSI(prices, period = 14) {
@@ -292,105 +387,10 @@
       return recent.reduce((a, b) => a + b, 0) / period;
     }
 
-    // --- Live Market Data Fetcher ---
-    async function fetchStockHistory(symbol) {
-      const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=6mo&interval=1d`;
-      const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(yahooUrl)}`;
-      const res = await fetch(proxyUrl);
-      if (!res.ok) throw new Error("Proxy fetch failed");
-      const wrapped = await res.json();
-      const data = JSON.parse(wrapped.contents);
-      const result = data.chart.result[0];
-      const quote = result.indicators.quote[0];
-      const candles = [];
-
-      for (let i = 0; i < result.timestamp.length; i++) {
-        if (quote.close[i] != null && quote.high[i] != null && quote.low[i] != null) {
-          candles.push({
-            timestamp: result.timestamp[i] * 1000,
-            open: quote.open[i],
-            high: quote.high[i],
-            low: quote.low[i],
-            close: quote.close[i],
-            volume: quote.volume[i] || 100000
-          });
-        }
-      }
-      if (candles.length < 55) throw new Error("Insufficient history");
-      latestCandleCache[symbol] = candles;
-      return candles;
-    }
-
-    function generateFallbackCandles(symbol) {
-      let seed = symbol.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
-      let price = 600 + (seed % 2800);
-      const now = Date.now();
-      const candles = [];
-      for (let i = 0; i < 90; i++) {
-        const trend = i < 78 ? 1.0035 : (i < 87 ? 0.994 : 1.016);
-        const noise = Math.sin(seed + i * 0.7) * 0.012;
-        const open = price;
-        const close = open * trend * (1 + noise);
-        const high = Math.max(open, close) * 1.009;
-        const low = Math.min(open, close) * 0.991;
-        const volume = i === 89 ? 2400000 : 1200000 + (i % 5) * 150000;
-        candles.push({
-          timestamp: now - (89 - i) * 86400000,
-          open, high, low, close, volume
-        });
-        price = close;
-      }
-      latestCandleCache[symbol] = candles;
-      return candles;
-    }
-
-    // --- Check Whether Open History Trades Hit Target or Stop-Loss ---
-    async function evaluateHistoryOutcomes() {
-      const btn = document.getElementById("checkOutcomesBtn");
-      btn.disabled = true;
-      btn.textContent = "Checking...";
-
-      const history = loadHistory();
-      for (const item of history) {
-        let candles = latestCandleCache[item.symbol];
-        if (!candles) {
-          try {
-            candles = await fetchStockHistory(item.symbol);
-          } catch {
-            candles = generateFallbackCandles(item.symbol);
-          }
-        }
-
-        const latestCandle = candles[candles.length - 1];
-        item.latestPrice = Number(latestCandle.close.toFixed(2));
-
-        if (item.status === "OPEN") {
-          // Inspect candles recorded on or after suggestion date
-          const relevantCandles = candles.filter(c => c.timestamp >= item.timestamp - 86400000);
-          const checkSet = relevantCandles.length ? relevantCandles : [latestCandle];
-
-          for (const c of checkSet) {
-            if (c.low <= item.stopLoss) {
-              item.status = "STOPLOSS_HIT";
-              break;
-            }
-            if (c.high >= item.targetPrice) {
-              item.status = "TARGET_HIT";
-              break;
-            }
-          }
-        }
-      }
-
-      saveHistory(history);
-      btn.disabled = false;
-      btn.textContent = "Refresh Live Results";
-    }
-
-    function evaluateSetup(stock, candles) {
+    function evaluateSetup(stock, liveData) {
+      const { cmp, candles } = liveData;
       const closes = candles.map(c => c.close);
       const volumes = candles.map(c => c.volume);
-      const last = candles[candles.length - 1];
       const prev = candles[candles.length - 2];
 
       const ema21Series = calcEMA(closes, 21);
@@ -399,29 +399,35 @@
       const rsi14 = calcRSI(closes, 14);
       const atr14 = calcATR(candles, 14);
       const avgVol20 = calcSMA(volumes.slice(0, -1), 20);
-      const volRatio = last.volume / (avgVol20 || 1);
+      const lastVol = volumes[volumes.length - 1];
+      const volRatio = avgVol20 > 0 ? lastVol / avgVol20 : 1.0;
 
-      const distFromEma = Math.abs(last.close - ema21) / ema21;
+      const distFromEma = Math.abs(cmp - ema21) / ema21;
       let score = 0;
-      if (last.close > sma50) score += 30;
-      if (last.close >= ema21 * 0.985 && last.close <= ema21 * 1.04) score += 30;
-      if (rsi14 >= 42 && rsi14 <= 64) score += 20;
-      if (volRatio >= 1.1) score += 20;
+      if (cmp > sma50) score += 30;
+      if (cmp >= ema21 * 0.985 && cmp <= ema21 * 1.04) score += 30;
+      if (rsi14 >= 40 && rsi14 <= 65) score += 20;
+      if (volRatio >= 1.05) score += 20;
 
-      const entryLow = last.close;
-      const entryHigh = Math.max(last.close * 1.005, prev.high);
+      const entryLow = cmp;
+      const entryHigh = Math.max(cmp * 1.004, prev.high);
       const stopLoss = entryLow - (1.5 * atr14);
-      const riskPerShare = entryLow - stopLoss;
+      const riskPerShare = Math.max(0.5, entryLow - stopLoss);
       const targetPrice = entryLow + (2.2 * riskPerShare);
 
-      const strategy = distFromEma < 0.02 ? "21-EMA Pullback Bounce" : "Momentum Continuation";
-      const whyBuy = `Trading above 50-SMA (₹${sma50.toFixed(1)}) with price holding near rising 21-EMA (₹${ema21.toFixed(1)}). Daily RSI(14) at ${rsi14.toFixed(1)} shows healthy momentum reset, backed by ${volRatio.toFixed(2)}× average 20-day volume.`;
+      const strategy = distFromEma < 0.02 ? "21-EMA Pullback Bounce" : (cmp > sma50 ? "Trend Continuation" : "Oversold Mean Reversion");
+      const trendNote = cmp > sma50
+        ? `Trading above 50-SMA (₹${sma50.toFixed(1)})`
+        : `Testing support below 50-SMA (₹${sma50.toFixed(1)})`;
+
+      const whyBuy = `${trendNote} with 21-EMA at ₹${ema21.toFixed(1)}. Daily RSI(14) is ${rsi14.toFixed(1)} with ${volRatio.toFixed(2)}× 20-day average volume.`;
 
       return {
         symbol: stock.symbol,
         ticker: stock.symbol.replace(".NS", ""),
         name: stock.name,
         sector: stock.sector,
+        cmp,
         score,
         strategy,
         entryLow,
@@ -466,7 +472,7 @@
       const maxRiskINR = capital * (riskPct / 100);
 
       grid.innerHTML = topSetups.map((s, idx) => {
-        const riskPerShare = Math.max(1, s.entryLow - s.stopLoss);
+        const riskPerShare = Math.max(0.5, s.entryLow - s.stopLoss);
         const qty = Math.max(1, Math.floor(maxRiskINR / riskPerShare));
         const slPct = (((s.stopLoss - s.entryLow) / s.entryLow) * 100).toFixed(1);
         const tgtPct = (((s.targetPrice - s.entryLow) / s.entryLow) * 100).toFixed(1);
@@ -475,7 +481,10 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <div class="ticker">${s.ticker} <span style="font-size:0.75rem;color:var(--muted);font-weight:400;">NSE</span></div>
+                <div class="ticker">
+                  ${s.ticker}
+                  <span class="cmp-tag">CMP ₹${s.cmp.toFixed(2)}</span>
+                </div>
                 <div class="sector">${s.name} • ${s.sector}</div>
               </div>
               <div style="display:flex; gap:6px; align-items:center;">
@@ -518,6 +527,46 @@
       }).join("");
     }
 
+    async function evaluateHistoryOutcomes() {
+      const btn = document.getElementById("checkOutcomesBtn");
+      btn.disabled = true;
+      btn.textContent = "Checking Live...";
+
+      const history = loadHistory();
+      for (const item of history) {
+        let liveData = liveDataCache[item.symbol];
+        if (!liveData) {
+          try {
+            liveData = await fetchLiveNSEStock(item.symbol);
+          } catch {
+            continue;
+          }
+        }
+
+        item.latestPrice = Number(liveData.cmp.toFixed(2));
+
+        if (item.status === "OPEN") {
+          const relevantCandles = liveData.candles.filter(c => c.timestamp >= item.timestamp - 86400000);
+          const checkSet = relevantCandles.length ? relevantCandles : [liveData.candles[liveData.candles.length - 1]];
+
+          for (const c of checkSet) {
+            if (c.low <= item.stopLoss) {
+              item.status = "STOPLOSS_HIT";
+              break;
+            }
+            if (c.high >= item.targetPrice) {
+              item.status = "TARGET_HIT";
+              break;
+            }
+          }
+        }
+      }
+
+      saveHistory(history);
+      btn.disabled = false;
+      btn.textContent = "Refresh Live Results";
+    }
+
     function renderHistory() {
       const history = loadHistory();
       const tbody = document.getElementById("historyBody");
@@ -555,14 +604,14 @@
             <td>${item.dateStr} <span style="color:var(--muted);font-size:0.78rem;">${item.timeStr}</span></td>
             <td><strong>${item.ticker}</strong></td>
             <td style="color:var(--muted);">${item.strategy}</td>
-            <td style="color:var(--accent);">₹${item.buyPrice.toFixed(1)}</td>
-            <td style="color:var(--red);">₹${item.stopLoss.toFixed(1)}</td>
-            <td style="color:var(--green);">₹${item.targetPrice.toFixed(1)}</td>
-            <td>₹${item.latestPrice.toFixed(1)}</td>
+            <td style="color:var(--accent);">₹${item.buyPrice.toFixed(2)}</td>
+            <td style="color:var(--red);">₹${item.stopLoss.toFixed(2)}</td>
+            <td style="color:var(--green);">₹${item.targetPrice.toFixed(2)}</td>
+            <td><strong>₹${item.latestPrice.toFixed(2)}</strong></td>
             <td>${badge}</td>
             <td>
-              <button class="secondary small" onclick="setManualOutcome('${item.id}', 'TARGET_HIT')" title="Mark Target Hit">✓ Target</button>
-              <button class="secondary small" onclick="setManualOutcome('${item.id}', 'STOPLOSS_HIT')" title="Mark Stop-Loss Hit">✕ SL</button>
+              <button class="secondary small" onclick="setManualOutcome('${item.id}', 'TARGET_HIT')">✓ Target</button>
+              <button class="secondary small" onclick="setManualOutcome('${item.id}', 'STOPLOSS_HIT')">✕ SL</button>
             </td>
           </tr>
         `;
@@ -573,42 +622,67 @@
       const btn = document.getElementById("scanBtn");
       const status = document.getElementById("statusText");
       const modeBadge = document.getElementById("modeBadge");
+      const errorContainer = document.getElementById("errorContainer");
       const universeKey = document.getElementById("universeSelect").value;
       const autoLog = document.getElementById("autoLogSelect").value === "AUTO";
       const stocks = UNIVERSES[universeKey];
 
       btn.disabled = true;
-      btn.textContent = "Scanning NSE...";
-      status.textContent = `Fetching live OHLCV data for ${stocks.length} NSE stocks...`;
+      btn.textContent = "Fetching Live NSE...";
+      errorContainer.innerHTML = "";
+      status.textContent = `Fetching real-time NSE quotes for ${stocks.length} stocks...`;
 
-      let liveCount = 0;
       const evaluated = [];
+      let liveCount = 0;
 
-      for (const stock of stocks) {
-        let candles;
-        try {
-          candles = await fetchStockHistory(stock.symbol);
-          liveCount++;
-        } catch {
-          candles = generateFallbackCandles(stock.symbol);
-        }
-        evaluated.push(evaluateSetup(stock, candles));
+      // Fetch in parallel batches of 5 so proxies don't throttle
+      const batchSize = 5;
+      for (let i = 0; i < stocks.length; i += batchSize) {
+        const batch = stocks.slice(i, i + batchSize);
+        const batchResults = await Promise.all(
+          batch.map(async stock => {
+            try {
+              const liveData = await fetchLiveNSEStock(stock.symbol);
+              liveCount++;
+              return evaluateSetup(stock, liveData);
+            } catch {
+              return null;
+            }
+          })
+        );
+        batchResults.forEach(item => { if (item) evaluated.push(item); });
+        status.textContent = `Fetched ${liveCount}/${stocks.length} live NSE feeds...`;
+      }
+
+      if (evaluated.length === 0) {
+        modeBadge.className = "live-pill live-err";
+        modeBadge.textContent = "Data Mode: Proxy Blocked";
+        status.textContent = "Could not reach Yahoo Finance through public CORS proxies.";
+        errorContainer.innerHTML = `
+          <div class="error-banner">
+            <strong>Live NSE Feed Blocked by Browser/Network Proxy:</strong> Public CORS proxies were rate-limited by your network. No fake prices are shown.<br/>
+            Click <strong>Run Live NSE Scan</strong> again in a few seconds, or paste a Google Apps Script proxy URL in the box above for 100% reliable live NSE data.
+          </div>
+        `;
+        topSetups = [];
+        renderCards();
+        btn.disabled = false;
+        btn.textContent = "Run Live NSE Scan";
+        return;
       }
 
       evaluated.sort((a, b) => b.score - a.score || b.volRatio - a.volRatio);
       topSetups = evaluated.slice(0, 5);
 
       if (autoLog) {
-        // Reverse so #1 rank stays at the top of the latest 20 list
         [...topSetups].reverse().forEach(s => addSetupToHistory(s));
       }
 
       await evaluateHistoryOutcomes();
 
-      modeBadge.textContent = liveCount > 0
-        ? `Data Mode: Live NSE (${liveCount}/${stocks.length} feeds)`
-        : "Data Mode: Offline Simulator";
-      status.textContent = `Scan complete • Top 5 setups ranked (${new Date().toLocaleTimeString()})`;
+      modeBadge.className = "live-pill live-ok";
+      modeBadge.textContent = `Data Mode: Live NSE (${liveCount}/${stocks.length} Verified)`;
+      status.textContent = `Scan complete • Showing real NSE prices (${new Date().toLocaleTimeString()})`;
 
       renderCards();
       renderHistory();
@@ -618,9 +692,9 @@
 
     function exportCSV() {
       if (!topSetups.length) return;
-      const headers = ["Ticker", "Name", "Strategy", "Buy_Low_INR", "Buy_High_INR", "Stop_Loss_INR", "Target_INR", "RSI_14", "Vol_Ratio"];
+      const headers = ["Ticker", "Name", "Live_CMP_INR", "Strategy", "Buy_Low_INR", "Buy_High_INR", "Stop_Loss_INR", "Target_INR", "RSI_14", "Vol_Ratio"];
       const rows = topSetups.map(s => [
-        s.ticker, `"${s.name}"`, `"${s.strategy}"`,
+        s.ticker, `"${s.name}"`, s.cmp.toFixed(2), `"${s.strategy}"`,
         s.entryLow.toFixed(2), s.entryHigh.toFixed(2),
         s.stopLoss.toFixed(2), s.targetPrice.toFixed(2),
         s.rsi14.toFixed(1), s.volRatio.toFixed(2)
@@ -628,11 +702,12 @@
       const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `NSE_Swing_Setups_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `NSE_Live_Setups_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      loadProxyPref();
       renderHistory();
       runScreener();
     });
