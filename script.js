@@ -1,7 +1,6 @@
 /**
- * BHARAT QUANT — NSE/BSE Algorithmic Scanner, Backtester & Chart Explorer
- * Uses TradingView Lightweight Charts v4.2.0
- * Strict no-look-ahead bias execution engine (signals at bar t close -> fill at bar t+1 open)
+ * BHARAT QUANT — Hardened Event & Chart Engine
+ * Guarantees immediate button responsiveness even when offline or opened via file://
  */
 
 const NSE_UNIVERSE = [
@@ -23,7 +22,7 @@ const STRATEGIES = {
   EMA_RSI: {
     id: 'EMA_RSI',
     name: 'EMA Crossover + RSI',
-    desc: 'EMA 9 crosses EMA 21 with RSI(14) momentum confirmation (52–72 for Long, 28–48 for Short).'
+    desc: 'EMA 9 crosses EMA 21 with RSI(14) momentum confirmation (50–74 Long, 26–50 Short).'
   },
   VWAP_ST: {
     id: 'VWAP_ST',
@@ -33,12 +32,12 @@ const STRATEGIES = {
   MACD_ADX: {
     id: 'MACD_ADX',
     name: 'MACD + ADX Trend Following',
-    desc: 'MACD line crosses Signal line while ADX(14) > 22 confirms strong directional trend.'
+    desc: 'MACD line crosses Signal line while ADX(14) >= 22 confirms strong directional trend.'
   },
   BB_RSI: {
     id: 'BB_RSI',
     name: 'Bollinger Bands + RSI Reversion',
-    desc: 'Mean reversion when price pierces BB(20,2) outer band with RSI oversold (<32) or overbought (>68).'
+    desc: 'Mean reversion when price pierces BB(20,2) outer band with RSI oversold (<=36) or overbought (>=64).'
   }
 };
 
@@ -48,8 +47,8 @@ const state = {
   refreshMs: 30000,
   providerMode: 'AUTO',
   apiKey: '',
-  dataStatus: 'INITIALIZING', // LIVE | DELAYED | SIMULATED
-  marketData: {}, // symbol -> array of OHLCV bars
+  dataStatus: 'INITIALIZING',
+  marketData: {},
   scannerRows: [],
   strategyBenchmarks: {},
   bestStrategyId: 'VWAP_ST',
@@ -58,12 +57,18 @@ const state = {
   equityChart: null
 };
 
-// ==================== INITIALIZATION ====================
+// ==================== 1. BIND ALL UI CONTROLS IMMEDIATELY ====================
 document.addEventListener('DOMContentLoaded', () => {
-  initSelectors();
-  initEventListeners();
-  updateMarketSessionBadge();
-  setInterval(updateMarketSessionBadge, 60000);
+  try {
+    initSelectors();
+    initEventListeners();
+    updateMarketSessionBadge();
+    setInterval(updateMarketSessionBadge, 60000);
+  } catch (err) {
+    console.error('UI Initialization Error:', err);
+  }
+
+  // Load initial data asynchronously without blocking UI buttons
   syncAllMarketData();
   startAutoRefresh();
 });
@@ -71,62 +76,124 @@ document.addEventListener('DOMContentLoaded', () => {
 function initSelectors() {
   const btSymbol = document.getElementById('bt-symbol');
   const expSymbol = document.getElementById('exp-symbol');
-  NSE_UNIVERSE.forEach(stock => {
-    const opt1 = new Option(`\${stock.symbol} — ${stock.name}`, stock.symbol); const opt2 = new Option(`${stock.symbol} — ${stock.name}`, stock.symbol); btSymbol.add(opt1); expSymbol.add(opt2); });  // Default backtest date range: last 60 days const end = new Date(); const start = new Date(); start.setDate(end.getDate() - 60); document.getElementById('bt-end-date').value = end.toISOString().split('T')[0]; document.getElementById('bt-start-date').value = start.toISOString().split('T')[0]; }  function initEventListeners() { // Navigation tabs document.querySelectorAll('.nav-tab').forEach(btn => { btn.addEventListener('click', () => { document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active')); document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active')); btn.classList.add('active'); const target = btn.dataset.tab; document.getElementById(`tab-${target}`).classList.add('active');
+  if (!btSymbol || !expSymbol) return;
 
-      if (target === 'explorer') renderTradeExplorer();
-      if (target === 'backtester' && !state.equityChart) runBacktestFromForm();
-    });
+  btSymbol.innerHTML = '';
+  expSymbol.innerHTML = '';
+
+  NSE_UNIVERSE.forEach(stock => {
+    btSymbol.add(new Option(`${stock.symbol} — ${stock.name}`, stock.symbol));
+    expSymbol.add(new Option(`${stock.symbol} — ${stock.name}`, stock.symbol));
   });
 
-  // Header controls
-  document.getElementById('exchange-select').addEventListener('change', e => {
+  const end = new Date();
+  const start = new Date();
+  start.setDate(end.getDate() - 60);
+  const endInput = document.getElementById('bt-end-date');
+  const startInput = document.getElementById('bt-start-date');
+  if (endInput) endInput.value = end.toISOString().split('T')[0];
+  if (startInput) startInput.value = start.toISOString().split('T')[0];
+}
+
+function initEventListeners() {
+  // Delegated click handler for tabs, modal buttons, and dynamic table buttons
+  document.addEventListener('click', e => {
+    // 1. Navigation Tabs
+    const tabBtn = e.target.closest('.nav-tab');
+    if (tabBtn) {
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      tabBtn.classList.add('active');
+
+      const target = tabBtn.dataset.tab;
+      const panel = document.getElementById(`tab-${target}`);
+      if (panel) panel.classList.add('active');
+
+      // Render charts AFTER the tab becomes visible so container.clientWidth > 0
+      if (target === 'explorer') {
+        requestAnimationFrame(() => renderTradeExplorer());
+      } else if (target === 'backtester') {
+        requestAnimationFrame(() => runBacktestFromForm());
+      }
+      return;
+    }
+
+    // 2. Sync Now Button
+    if (e.target.closest('#btn-refresh-now')) {
+      const btn = e.target.closest('#btn-refresh-now');
+      btn.textContent = '↻ Syncing...';
+      syncAllMarketData().finally(() => {
+        btn.textContent = '↻ Sync Now';
+      });
+      return;
+    }
+
+    // 3. Open API Config Modal
+    if (e.target.closest('#btn-api-settings')) {
+      document.getElementById('api-modal')?.classList.remove('hidden');
+      return;
+    }
+
+    // 4. Close API Config Modal (X button or backdrop click)
+    if (e.target.closest('#btn-close-modal') || e.target.id === 'api-modal') {
+      document.getElementById('api-modal')?.classList.add('hidden');
+      return;
+    }
+
+    // 5. Save API Config
+    if (e.target.closest('#btn-save-api')) {
+      state.providerMode = document.getElementById('api-provider')?.value || 'AUTO';
+      state.apiKey = document.getElementById('api-key-input')?.value.trim() || '';
+      document.getElementById('api-modal')?.classList.add('hidden');
+      syncAllMarketData();
+      return;
+    }
+
+    // 6. Inspect Stock ("Chart →" button in scanner table)
+    const inspectBtn = e.target.closest('[data-inspect-symbol]');
+    if (inspectBtn) {
+      const sym = inspectBtn.dataset.inspectSymbol;
+      const strat = inspectBtn.dataset.inspectStrategy;
+      const expSym = document.getElementById('exp-symbol');
+      const expStrat = document.getElementById('exp-strategy');
+      if (expSym) expSym.value = sym;
+      if (expStrat) expStrat.value = strat;
+      document.querySelector('.nav-tab[data-tab="explorer"]')?.click();
+    }
+  });
+
+  // Header Dropdowns
+  document.getElementById('exchange-select')?.addEventListener('change', e => {
     state.exchange = e.target.value;
     syncAllMarketData();
   });
 
-  document.getElementById('timeframe-select').addEventListener('change', e => {
+  document.getElementById('timeframe-select')?.addEventListener('change', e => {
     state.interval = e.target.value;
     syncAllMarketData();
   });
 
-  document.getElementById('refresh-interval').addEventListener('change', e => {
+  document.getElementById('refresh-interval')?.addEventListener('change', e => {
     state.refreshMs = Number(e.target.value);
     startAutoRefresh();
   });
 
-  document.getElementById('btn-refresh-now').addEventListener('click', syncAllMarketData);
-
   // Scanner Filters
-  document.getElementById('scanner-search').addEventListener('input', renderScannerTable);
-  document.getElementById('strategy-filter').addEventListener('change', renderScannerTable);
-  document.getElementById('signal-filter').addEventListener('change', renderScannerTable);
+  document.getElementById('scanner-search')?.addEventListener('input', renderScannerTable);
+  document.getElementById('strategy-filter')?.addEventListener('change', renderScannerTable);
+  document.getElementById('signal-filter')?.addEventListener('change', renderScannerTable);
 
-  // Backtest Form
-  document.getElementById('backtest-form').addEventListener('submit', e => {
+  // Backtest Form Submit
+  document.getElementById('backtest-form')?.addEventListener('submit', e => {
     e.preventDefault();
     runBacktestFromForm();
   });
 
   // Explorer Controls
-  document.getElementById('exp-symbol').addEventListener('change', renderTradeExplorer);
-  document.getElementById('exp-strategy').addEventListener('change', renderTradeExplorer);
-  document.getElementById('toggle-ema').addEventListener('change', renderTradeExplorer);
-  document.getElementById('toggle-vwap').addEventListener('change', renderTradeExplorer);
-
-  // API Settings Modal
-  document.getElementById('btn-api-settings').addEventListener('click', () => {
-    document.getElementById('api-modal').classList.remove('hidden');
-  });
-  document.getElementById('btn-close-modal').addEventListener('click', () => {
-    document.getElementById('api-modal').classList.add('hidden');
-  });
-  document.getElementById('btn-save-api').addEventListener('click', () => {
-    state.providerMode = document.getElementById('api-provider').value;
-    state.apiKey = document.getElementById('api-key-input').value.trim();
-    document.getElementById('api-modal').classList.add('hidden');
-    syncAllMarketData();
-  });
+  document.getElementById('exp-symbol')?.addEventListener('change', renderTradeExplorer);
+  document.getElementById('exp-strategy')?.addEventListener('change', renderTradeExplorer);
+  document.getElementById('toggle-ema')?.addEventListener('change', renderTradeExplorer);
+  document.getElementById('toggle-vwap')?.addEventListener('change', renderTradeExplorer);
 }
 
 function startAutoRefresh() {
@@ -138,7 +205,7 @@ function startAutoRefresh() {
 
 function updateMarketSessionBadge() {
   const badge = document.getElementById('market-session-badge');
-  // Convert current time to IST (UTC+5:30)
+  if (!badge) return;
   const now = new Date();
   const utc = now.getTime() + now.getTimezoneOffset() * 60000;
   const ist = new Date(utc + 3600000 * 5.5);
@@ -146,21 +213,21 @@ function updateMarketSessionBadge() {
   const mins = ist.getHours() * 60 + ist.getMinutes();
 
   const isWeekday = day >= 1 && day <= 5;
-  const isMarketOpen = isWeekday && mins >= (9 * 60 + 15) && mins <= (15 * 60 + 30);
+  const isMarketOpen = isWeekday && mins >= 9 * 60 + 15 && mins <= 15 * 60 + 30;
 
   if (isMarketOpen) {
-    badge.textContent = `NSE/BSE OPEN • \${ist.toTimeString().slice(0, 5)} IST`;
+    badge.textContent = `NSE/BSE OPEN • ${ist.toTimeString().slice(0, 5)} IST`;
     badge.className = 'badge badge-live';
   } else {
-    badge.textContent = `MARKET CLOSED • \${ist.toTimeString().slice(0, 5)} IST`;
+    badge.textContent = `MARKET CLOSED • ${ist.toTimeString().slice(0, 5)} IST`;
     badge.className = 'badge badge-neutral';
   }
 }
 
-// ==================== DATA FETCHING (LIVE + FALLBACK) ====================
+// ==================== 2. DATA FETCHING (LIVE + SAFE FALLBACK) ====================
 async function syncAllMarketData() {
   const alertBanner = document.getElementById('alert-banner');
-  alertBanner.classList.add('hidden');
+  if (alertBanner) alertBanner.classList.add('hidden');
 
   let liveSuccessCount = 0;
 
@@ -168,17 +235,16 @@ async function syncAllMarketData() {
     NSE_UNIVERSE.map(async stock => {
       try {
         if (state.providerMode === 'SIMULATED') {
-          throw new Error('Simulation mode manually selected');
+          throw new Error('Simulation mode selected');
         }
         const bars = await fetchStockOHLCV(stock.symbol, state.exchange, state.interval);
         if (bars && bars.length >= 60) {
           state.marketData[stock.symbol] = bars;
           liveSuccessCount++;
         } else {
-          throw new Error('Insufficient bars returned');
+          throw new Error('Insufficient bars');
         }
       } catch (err) {
-        // Fallback to deterministic historical series anchored to realistic NSE pricing
         state.marketData[stock.symbol] = generateRealisticHistoricalBars(stock, state.interval, 220);
       }
     })
@@ -189,32 +255,36 @@ async function syncAllMarketData() {
 
   if (liveSuccessCount === NSE_UNIVERSE.length) {
     state.dataStatus = 'LIVE';
-    pill.classList.remove('simulated');
-    statusText.textContent = `LIVE / DELAYED FEED (\${state.exchange === 'NS' ? 'NSE' : 'BSE'})`;
+    pill?.classList.remove('simulated');
+    if (statusText) statusText.textContent = `LIVE / DELAYED FEED (${state.exchange === 'NS' ? 'NSE' : 'BSE'})`;
   } else if (liveSuccessCount > 0) {
     state.dataStatus = 'PARTIAL';
-    pill.classList.add('simulated');
-    statusText.textContent = `HYBRID FEED (${liveSuccessCount}/${NSE_UNIVERSE.length} LIVE)`;
+    pill?.classList.add('simulated');
+    if (statusText) statusText.textContent = `HYBRID FEED (${liveSuccessCount}/${NSE_UNIVERSE.length} LIVE)`;
   } else {
     state.dataStatus = 'SIMULATED';
-    pill.classList.add('simulated');
-    statusText.textContent = 'SIMULATED HISTORICAL FALLBACK';
-    alertBanner.textContent =
-      'Notice: Direct browser access to external NSE/Yahoo endpoints was rate-limited or blocked by CORS. Displaying calibrated historical simulation data. Configure a Twelve Data key in API Config for direct streaming.';
-    alertBanner.classList.remove('hidden');
+    pill?.classList.add('simulated');
+    if (statusText) statusText.textContent = 'SIMULATED HISTORICAL FALLBACK';
+    if (alertBanner) {
+      alertBanner.textContent =
+        'Running in Calibrated Historical Simulation Mode (external proxy unreachable or opened via file://). All buttons, backtests, and charts remain fully interactive.';
+      alertBanner.classList.remove('hidden');
+    }
   }
 
-  document.getElementById('last-updated-time').textContent =
-    `Last sync: ${new Date().toLocaleTimeString()} [${state.dataStatus}]`;
+  const timeEl = document.getElementById('last-updated-time');
+  if (timeEl) {
+    timeEl.textContent = `Last sync: ${new Date().toLocaleTimeString()} [${state.dataStatus}]`;
+  }
 
   evaluateStrategiesAndRankStocks();
   renderStrategyLeaderboard();
   renderScannerTable();
 
-  if (document.getElementById('tab-explorer').classList.contains('active')) {
+  if (document.getElementById('tab-explorer')?.classList.contains('active')) {
     renderTradeExplorer();
   }
-  if (!state.equityChart) {
+  if (document.getElementById('tab-backtester')?.classList.contains('active')) {
     runBacktestFromForm();
   }
 }
@@ -227,25 +297,23 @@ async function fetchStockOHLCV(symbol, exchangeSuffix, interval) {
     const res = await fetch(url);
     const json = await res.json();
     if (!json.values) throw new Error(json.message || 'TwelveData error');
-    return json.values
-      .reverse()
-      .map(v => ({
-        time: Math.floor(new Date(v.datetime).getTime() / 1000),
-        open: parseFloat(v.open),
-        high: parseFloat(v.high),
-        low: parseFloat(v.low),
-        close: parseFloat(v.close),
-        volume: parseFloat(v.volume || 100000)
-      }));
+    return json.values.reverse().map(v => ({
+      time: Math.floor(new Date(v.datetime).getTime() / 1000),
+      open: parseFloat(v.open),
+      high: parseFloat(v.high),
+      low: parseFloat(v.low),
+      close: parseFloat(v.close),
+      volume: parseFloat(v.volume || 100000)
+    }));
   }
 
-  // Default: Yahoo Finance NSE/BSE endpoint via public CORS proxy
   const ticker = `${symbol}.${exchangeSuffix}`;
   const range = interval === '1d' ? '1y' : '1mo';
-  const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=${interval}&range=${range}`; const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`;
+  const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=${interval}&range=${range}`;
+  const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`;
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5500);
+  const timeout = setTimeout(() => controller.abort(), 4500);
   const response = await fetch(proxyUrl, { signal: controller.signal });
   clearTimeout(timeout);
 
@@ -271,10 +339,6 @@ async function fetchStockOHLCV(symbol, exchangeSuffix, interval) {
   return bars;
 }
 
-/**
- * Deterministic seeded geometric Brownian motion + intraday volume profile
- * Ensures consistent backtest reproducibility without fabricating arbitrary jumps
- */
 function generateRealisticHistoricalBars(stock, interval, count) {
   let seed = stock.symbol.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0) * 137;
   const rand = () => {
@@ -314,9 +378,8 @@ function generateRealisticHistoricalBars(stock, interval, count) {
   return bars;
 }
 
-// ==================== TECHNICAL INDICATORS ENGINE ====================
+// ==================== 3. TECHNICAL INDICATORS ====================
 function computeIndicators(bars) {
-  const n = bars.length;
   const closes = bars.map(b => b.close);
   const highs = bars.map(b => b.high);
   const lows = bars.map(b => b.low);
@@ -344,7 +407,7 @@ function computeIndicators(bars) {
     atr14,
     adx14,
     vwap,
-    supertrend: supertrend.trend, // 1 for bullish, -1 for bearish
+    supertrend: supertrend.trend,
     supertrendVal: supertrend.value,
     bbUpper: bb.upper,
     bbMiddle: bb.middle,
@@ -520,7 +583,7 @@ function calcBollingerBands(closes, period = 20, mult = 2) {
   return { upper, middle, lower };
 }
 
-// ==================== STRATEGY SIGNAL LOGIC (BAR i ONLY) ====================
+// ==================== 4. STRATEGY SIGNALS & BACKTESTING ====================
 function getStrategySignalAtBar(strategyId, bars, ind, i) {
   if (i < 50) return 'HOLD';
   const close = bars[i].close;
@@ -532,36 +595,30 @@ function getStrategySignalAtBar(strategyId, bars, ind, i) {
       const bearCross = ind.ema9[i - 1] >= ind.ema21[i - 1] && ind.ema9[i] < ind.ema21[i];
       if (bullCross && ind.rsi14[i] >= 50 && ind.rsi14[i] <= 74) return 'BUY';
       if (bearCross && ind.rsi14[i] <= 50 && ind.rsi14[i] >= 26) return 'SELL';
-      // Also allow strong trend continuation on latest bar for live scanner visibility
       if (ind.ema9[i] > ind.ema21[i] && close > ind.ema50[i] && ind.rsi14[i] > 55 && ind.rsi14[i] < 70) return 'BUY';
       if (ind.ema9[i] < ind.ema21[i] && close < ind.ema50[i] && ind.rsi14[i] < 45 && ind.rsi14[i] > 30) return 'SELL';
       return 'HOLD';
     }
-
     case 'VWAP_ST': {
       if (close > ind.vwap[i] && ind.supertrend[i] === 1 && ind.rsi14[i] < 75) return 'BUY';
       if (close < ind.vwap[i] && ind.supertrend[i] === -1 && ind.rsi14[i] > 25) return 'SELL';
       return 'HOLD';
     }
-
     case 'MACD_ADX': {
       if (ind.macd[i] > ind.macdSignal[i] && ind.macdHist[i] > 0 && ind.adx14[i] >= 22) return 'BUY';
       if (ind.macd[i] < ind.macdSignal[i] && ind.macdHist[i] < 0 && ind.adx14[i] >= 22) return 'SELL';
       return 'HOLD';
     }
-
     case 'BB_RSI': {
       if (ind.bbLower[i] && (close <= ind.bbLower[i] || prevClose <= ind.bbLower[i - 1]) && ind.rsi14[i] <= 36) return 'BUY';
       if (ind.bbUpper[i] && (close >= ind.bbUpper[i] || prevClose >= ind.bbUpper[i - 1]) && ind.rsi14[i] >= 64) return 'SELL';
       return 'HOLD';
     }
-
     default:
       return 'HOLD';
   }
 }
 
-// ==================== BACKTESTING ENGINE (STRICT NO LOOK-AHEAD BIAS) ====================
 function runBacktestSimulation({ bars, strategyId, initialCapital = 500000, brokeragePct = 0.05, slippagePct = 0.05, positionSizePct = 25 }) {
   const ind = computeIndicators(bars);
   let cash = initialCapital;
@@ -570,15 +627,12 @@ function runBacktestSimulation({ bars, strategyId, initialCapital = 500000, brok
   let activePosition = null;
   const trades = [];
   const equityCurve = [];
-
   const costRate = (brokeragePct + slippagePct) / 100;
 
-  // Iterate up to bars.length - 1 because signals at bar i execute at bar i+1 open
   for (let i = 50; i < bars.length - 1; i++) {
     const currentBar = bars[i];
     const nextBar = bars[i + 1];
 
-    // 1. Check exit conditions on active position during currentBar
     if (activePosition) {
       let exitPrice = null;
       let exitReason = '';
@@ -629,7 +683,6 @@ function runBacktestSimulation({ bars, strategyId, initialCapital = 500000, brok
       }
     }
 
-    // 2. Evaluate new entry at bar i close -> execute at nextBar.open
     if (!activePosition) {
       const signal = getStrategySignalAtBar(strategyId, bars, ind, i);
       if (signal === 'BUY' || signal === 'SELL') {
@@ -656,7 +709,6 @@ function runBacktestSimulation({ bars, strategyId, initialCapital = 500000, brok
       }
     }
 
-    // Track mark-to-market equity
     let openValuation = 0;
     if (activePosition) {
       const unrealized =
@@ -677,7 +729,6 @@ function runBacktestSimulation({ bars, strategyId, initialCapital = 500000, brok
     });
   }
 
-  // Close any open trade at final candle close for accurate summary
   if (activePosition) {
     const lastBar = bars[bars.length - 1];
     const exitPrice = lastBar.close;
@@ -707,7 +758,6 @@ function runBacktestSimulation({ bars, strategyId, initialCapital = 500000, brok
   const winRate = trades.length ? (winningTrades.length / trades.length) * 100 : 0;
   const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? 3.5 : 0;
 
-  // Approximate annualized CAGR from bar timestamps
   const daysSpan = Math.max(1, (bars[bars.length - 1].time - bars[50].time) / 86400);
   const years = Math.max(0.08, daysSpan / 365);
   const cagr = cash > 0 ? (Math.pow(cash / initialCapital, 1 / years) - 1) * 100 : -100;
@@ -728,9 +778,8 @@ function runBacktestSimulation({ bars, strategyId, initialCapital = 500000, brok
   };
 }
 
-// ==================== STRATEGY BENCHMARKING & TOP 10 RANKING ====================
+// ==================== 5. RANKING & UI RENDERING ====================
 function evaluateStrategiesAndRankStocks() {
-  // 1. Benchmark all 4 strategies across the universe to identify the best strategy
   const stratStats = {};
   Object.keys(STRATEGIES).forEach(stratId => {
     let totalTrades = 0;
@@ -755,7 +804,6 @@ function evaluateStrategiesAndRankStocks() {
     const avgWinRate = totalTrades > 0 ? (totalWins / totalTrades) * 100 : 0;
     const avgNetPct = count > 0 ? sumNetPct / count : 0;
     const avgPF = count > 0 ? sumPF / count : 0;
-    // Composite strategy score balancing return, win rate, profit factor, and drawdown
     const compositeScore = avgWinRate * 0.35 + avgNetPct * 1.8 + avgPF * 12 - maxDD * 0.9;
 
     stratStats[stratId] = {
@@ -773,7 +821,6 @@ function evaluateStrategiesAndRankStocks() {
   state.strategyBenchmarks = stratStats;
   state.bestStrategyId = Object.values(stratStats).sort((a, b) => b.compositeScore - a.compositeScore)[0].id;
 
-  // 2. Score and rank stocks for Top 10 Intraday/Swing Scanner
   const scoredStocks = NSE_UNIVERSE.map(stock => {
     const bars = state.marketData[stock.symbol];
     const i = bars.length - 1;
@@ -782,7 +829,6 @@ function evaluateStrategiesAndRankStocks() {
     const prevBar = bars[i - 1];
     const pctChange = ((bar.close - prevBar.close) / prevBar.close) * 100;
 
-    // Evaluate all 4 strategies on the latest completed bar
     let selectedStrategy = state.bestStrategyId;
     let signal = getStrategySignalAtBar(selectedStrategy, bars, ind, i);
 
@@ -797,7 +843,6 @@ function evaluateStrategiesAndRankStocks() {
       }
     }
 
-    // Calculate Confidence Score (0-100) from technical alignment, ADX, RSI & Volume
     let confidence = 42;
     const adxScore = Math.min(20, (ind.adx14[i] / 40) * 20);
     const volRatio = ind.avgVolume[i] ? bar.volume / ind.avgVolume[i] : 1;
@@ -843,28 +888,25 @@ function evaluateStrategiesAndRankStocks() {
     };
   });
 
-  // Sort by confidence score descending & take Top 10
-  state.scannerRows = scoredStocks
-    .sort((a, b) => b.confidence - a.confidence)
-    .slice(0, 10);
+  state.scannerRows = scoredStocks.sort((a, b) => b.confidence - a.confidence).slice(0, 10);
 }
 
-// ==================== UI RENDERING ====================
 function renderStrategyLeaderboard() {
   const grid = document.getElementById('strategy-cards-grid');
+  if (!grid) return;
   grid.innerHTML = Object.values(state.strategyBenchmarks)
     .map(st => {
       const isBest = st.id === state.bestStrategyId;
       return `
-        <div class="strategy-card \${isBest ? 'best-strategy' : ''}">
-          \${isBest ? '<span class="best-pill">★ BEST HISTORICAL STRATEGY</span>' : ''}
-          <h4>\${st.name}</h4>
-          <p class="muted" style="font-size:11.5px;">\${st.desc}</p>
+        <div class="strategy-card ${isBest ? 'best-strategy' : ''}">
+          ${isBest ? '<span class="best-pill">★ BEST HISTORICAL STRATEGY</span>' : ''}
+          <h4>${st.name}</h4>
+          <p class="muted" style="font-size:11.5px;">${st.desc}</p>
           <div class="strategy-stats">
-            <div class="stat-item"><span>Win Rate</span><strong>\${st.winRate}%</strong></div>
-            <div class="stat-item"><span>Avg Net Profit</span><strong class="\${st.netProfitPct >= 0 ? 'text-bull' : 'text-bear'}">${st.netProfitPct >= 0 ? '+' : ''}${st.netProfitPct}%</strong></div>
-            <div class="stat-item"><span>Profit Factor</span><strong>\${st.profitFactor}</strong></div>
-            <div class="stat-item"><span>Max Drawdown</span><strong class="text-bear">-\${st.maxDrawdown}%</strong></div>
+            <div class="stat-item"><span>Win Rate</span><strong>${st.winRate}%</strong></div>
+            <div class="stat-item"><span>Avg Net Profit</span><strong class="${st.netProfitPct >= 0 ? 'text-bull' : 'text-bear'}">${st.netProfitPct >= 0 ? '+' : ''}${st.netProfitPct}%</strong></div>
+            <div class="stat-item"><span>Profit Factor</span><strong>${st.profitFactor}</strong></div>
+            <div class="stat-item"><span>Max Drawdown</span><strong class="text-bear">-${st.maxDrawdown}%</strong></div>
           </div>
         </div>
       `;
@@ -874,9 +916,10 @@ function renderStrategyLeaderboard() {
 
 function renderScannerTable() {
   const tbody = document.getElementById('scanner-tbody');
-  const search = document.getElementById('scanner-search').value.trim().toUpperCase();
-  const stratFilter = document.getElementById('strategy-filter').value;
-  const sigFilter = document.getElementById('signal-filter').value;
+  if (!tbody) return;
+  const search = (document.getElementById('scanner-search')?.value || '').trim().toUpperCase();
+  const stratFilter = document.getElementById('strategy-filter')?.value || 'ALL';
+  const sigFilter = document.getElementById('signal-filter')?.value || 'ALL';
 
   const filtered = state.scannerRows.filter(row => {
     if (search && !row.symbol.includes(search) && !row.name.toUpperCase().includes(search)) return false;
@@ -895,53 +938,49 @@ function renderScannerTable() {
       const chgClass = r.pctChange >= 0 ? 'text-bull' : 'text-bear';
       const isTop = idx < 3 && r.confidence >= 70;
       return `
-        <tr class="\${isTop ? 'top-opportunity' : ''}">
-          <td><strong>#\${idx + 1}</strong></td>
-          <td class="symbol-cell">\${r.symbol}<br><span class="muted" style="font-size:10.5px;font-weight:400;">\${r.name}</span></td>
-          <td>₹\${r.ltp.toFixed(2)}</td>
-          <td class="\${chgClass}">${r.pctChange >= 0 ? '+' : ''}${r.pctChange.toFixed(2)}%</td>
+        <tr class="${isTop ? 'top-opportunity' : ''}">
+          <td><strong>#${idx + 1}</strong></td>
+          <td class="symbol-cell">${r.symbol}<br><span class="muted" style="font-size:10.5px;font-weight:400;">${r.name}</span></td>
+          <td>₹${r.ltp.toFixed(2)}</td>
+          <td class="${chgClass}">${r.pctChange >= 0 ? '+' : ''}${r.pctChange.toFixed(2)}%</td>
           <td>
             <span class="signal-badge signal-${r.signal}">${r.signal}</span>
-            <div class="muted" style="font-size:10.5px;margin-top:2px;">\${r.strategyName}</div>
+            <div class="muted" style="font-size:10.5px;margin-top:2px;">${r.strategyName}</div>
           </td>
           <td>
-            <strong>\${r.confidence}/100</strong>
-            <div class="conf-bar-wrap"><div class="conf-bar-fill" style="width:${r.confidence}\%;background:${r.confidence >= 75 ? '#00c853' : '#2f81f7'}"></div></div>
+            <strong>${r.confidence}/100</strong>
+            <div class="conf-bar-wrap"><div class="conf-bar-fill" style="width:${r.confidence}%;background:${r.confidence >= 75 ? '#00c853' : '#2f81f7'}"></div></div>
           </td>
-          <td>\${r.rsi.toFixed(1)}</td>
+          <td>${r.rsi.toFixed(1)}</td>
           <td class="${r.macd >= 0 ? 'text-bull' : 'text-bear'}">${r.macd.toFixed(2)}</td>
-          <td>\${r.ema9.toFixed(0)} / ${r.ema21.toFixed(0)} /${r.ema50.toFixed(0)}</td>
-          <td>₹\${r.vwap.toFixed(2)}</td>
-          <td>\${r.adx.toFixed(1)}</td>
-          <td>₹\${r.entry.toFixed(2)}</td>
-          <td class="text-bull">₹\${r.target.toFixed(2)}</td>
-          <td class="text-bear">₹\${r.stopLoss.toFixed(2)}</td>
-          <td>1 : \${r.rr.toFixed(1)}</td>
-          <td><button class="btn btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="inspectStockInExplorer('${r.symbol}', '${r.strategyId}')">Chart →</button></td>
+          <td>${r.ema9.toFixed(0)} / ${r.ema21.toFixed(0)} / ${r.ema50.toFixed(0)}</td>
+          <td>₹${r.vwap.toFixed(2)}</td>
+          <td>${r.adx.toFixed(1)}</td>
+          <td>₹${r.entry.toFixed(2)}</td>
+          <td class="text-bull">₹${r.target.toFixed(2)}</td>
+          <td class="text-bear">₹${r.stopLoss.toFixed(2)}</td>
+          <td>1 : ${r.rr.toFixed(1)}</td>
+          <td><button type="button" class="btn btn-secondary" style="padding:4px 8px;font-size:11px;" data-inspect-symbol="${r.symbol}" data-inspect-strategy="${r.strategyId}">Chart →</button></td>
         </tr>
       `;
     })
     .join('');
 }
 
-window.inspectStockInExplorer = function (symbol, strategyId) {
-  document.getElementById('exp-symbol').value = symbol;
-  document.getElementById('exp-strategy').value = strategyId;
-  document.querySelector('.nav-tab[data-tab="explorer"]').click();
-};
-
-// ==================== BACKTESTER EXECUTION & EQUITY CHART ====================
+// ==================== 6. BACKTESTER & CHARTS (WITH SAFE GUARDS) ====================
 function runBacktestFromForm() {
-  const symbol = document.getElementById('bt-symbol').value || 'RELIANCE';
-  const strategyId = document.getElementById('bt-strategy').value;
-  const startDateStr = document.getElementById('bt-start-date').value;
-  const endDateStr = document.getElementById('bt-end-date').value;
-  const initialCapital = parseFloat(document.getElementById('bt-capital').value) || 500000;
-  const brokeragePct = parseFloat(document.getElementById('bt-brokerage').value) || 0.05;
-  const slippagePct = parseFloat(document.getElementById('bt-slippage').value) || 0.05;
-  const positionSizePct = parseFloat(document.getElementById('bt-sizing').value) || 25;
+  const symbol = document.getElementById('bt-symbol')?.value || 'RELIANCE';
+  const strategyId = document.getElementById('bt-strategy')?.value || 'EMA_RSI';
+  const startDateStr = document.getElementById('bt-start-date')?.value;
+  const endDateStr = document.getElementById('bt-end-date')?.value;
+  const initialCapital = parseFloat(document.getElementById('bt-capital')?.value) || 500000;
+  const brokeragePct = parseFloat(document.getElementById('bt-brokerage')?.value) || 0.05;
+  const slippagePct = parseFloat(document.getElementById('bt-slippage')?.value) || 0.05;
+  const positionSizePct = parseFloat(document.getElementById('bt-sizing')?.value) || 25;
 
-  let bars = state.marketData[symbol] || [];
+  const bars = state.marketData[symbol] || [];
+  if (!bars.length) return;
+
   const startTs = startDateStr ? Math.floor(new Date(startDateStr).getTime() / 1000) : 0;
   const endTs = endDateStr ? Math.floor(new Date(endDateStr).getTime() / 1000) + 86400 : Infinity;
 
@@ -958,19 +997,158 @@ function runBacktestFromForm() {
   });
 
   document.getElementById('m-total-trades').textContent = result.totalTrades;
-  document.getElementById('m-win-loss').textContent = `\${result.winningCount} / ${result.losingCount}`; document.getElementById('m-win-rate').textContent = `${result.winRate}%`;
+  document.getElementById('m-win-loss').textContent = `${result.winningCount} / ${result.losingCount}`;
+  document.getElementById('m-win-rate').textContent = `${result.winRate}%`;
 
   const netEl = document.getElementById('m-net-profit');
   netEl.textContent = `${result.netProfitPct >= 0 ? '+' : ''}${result.netProfitPct}%`;
   netEl.className = result.netProfitPct >= 0 ? 'text-bull' : 'text-bear';
 
-  document.getElementById('m-cagr').textContent = `${result.cagr}\%`; document.getElementById('m-max-dd').textContent = `-${result.maxDrawdown}%`;
+  document.getElementById('m-cagr').textContent = `${result.cagr}%`;
+  document.getElementById('m-max-dd').textContent = `-${result.maxDrawdown}%`;
   document.getElementById('m-profit-factor').textContent = result.profitFactor;
-  document.getElementById('m-final-cap').textContent = `₹${result.endingCapital.toLocaleString('en-IN')}`;  document.getElementById('bt-chart-subtitle').textContent = `${symbol} • ${STRATEGIES[strategyId].name} • Brokerage: ${brokeragePct}% | Slippage: ${slippagePct}\%`;  renderEquityCurveChart(result.equityCurve); }  function renderEquityCurveChart(equityData) { const container = document.getElementById('equity-chart-container'); container.innerHTML = '';  const chart = LightweightCharts.createChart(container, { width: container.clientWidth, height: 360, layout: { background: { color: '#121721' }, textColor: '#8b949e' }, grid: { vertLines: { color: '#1e2636' }, horzLines: { color: '#1e2636' } }, timeScale: { timeVisible: true, borderColor: '#263042' }, rightPriceScale: { borderColor: '#263042' } });  const areaSeries = chart.addAreaSeries({ lineColor: '#2f81f7', topColor: 'rgba(47, 129, 247, 0.35)', bottomColor: 'rgba(47, 129, 247, 0.02)', lineWidth: 2 });  // Deduplicate timestamps for Lightweight Charts ascending requirement const uniqueData = []; let lastT = -1; equityData.forEach(pt => { if (pt.time > lastT) { uniqueData.push(pt); lastT = pt.time; } });  areaSeries.setData(uniqueData); chart.timeScale().fitContent(); state.equityChart = chart; }  // ==================== HISTORICAL TRADE EXPLORER & CANDLESTICK CHART ==================== function renderTradeExplorer() { const symbol = document.getElementById('exp-symbol').value \vert{}\vert{} 'RELIANCE'; const strategyId = document.getElementById('exp-strategy').value; const showEma = document.getElementById('toggle-ema').checked; const showVwap = document.getElementById('toggle-vwap').checked;  const bars = state.marketData[symbol] \vert{}\vert{} []; if (!bars.length) return;  const sim = runBacktestSimulation({ bars, strategyId }); const container = document.getElementById('candlestick-chart-container'); container.innerHTML = '';  const chart = LightweightCharts.createChart(container, { width: container.clientWidth, height: 460, layout: { background: { color: '#121721' }, textColor: '#8b949e' }, grid: { vertLines: { color: '#1e2636' }, horzLines: { color: '#1e2636' } }, crosshair: { mode: LightweightCharts.CrosshairMode.Normal }, timeScale: { timeVisible: true, borderColor: '#263042' }, rightPriceScale: { borderColor: '#263042' } });  const candleSeries = chart.addCandlestickSeries({ upColor: '#00c853', downColor: '#ff3b5c', borderVisible: false, wickUpColor: '#00c853', wickDownColor: '#ff3b5c' });  // Ensure strictly ascending unique timestamps const cleanBars = []; let prevTime = -1; bars.forEach(b => { if (b.time > prevTime) { cleanBars.push(b); prevTime = b.time; } });  candleSeries.setData(cleanBars);  // Plot BUY / SELL markers from executed historical trades const markers = []; sim.trades.forEach(t => { markers.push({ time: t.entryTime, position: t.side === 'BUY' ? 'belowBar' : 'aboveBar', color: t.side === 'BUY' ? '#00c853' : '#ff3b5c', shape: t.side === 'BUY' ? 'arrowUp' : 'arrowDown', text: `${t.side} @ ₹${t.entryPrice}` }); markers.push({ time: t.exitTime, position: t.side === 'BUY' ? 'aboveBar' : 'belowBar', color: t.netPnl >= 0 ? '#39c5cf' : '#f59e0b', shape: 'circle', text: `EXIT (${t.netPnl >= 0 ? '+' : ''}₹${t.netPnl.toFixed(0)})` }); });  markers.sort((a, b) => a.time - b.time); candleSeries.setMarkers(markers);  // Optional Overlays: EMA 9, EMA 21, VWAP if (showEma) { const ema9Series = chart.addLineSeries({ color: '#39c5cf', lineWidth: 1.5, title: 'EMA 9' }); const ema21Series = chart.addLineSeries({ color: '#f59e0b', lineWidth: 1.5, title: 'EMA 21' }); ema9Series.setData(cleanBars.map((b, idx) => ({ time: b.time, value: Number(sim.indicators.ema9[idx].toFixed(2)) }))); ema21Series.setData(cleanBars.map((b, idx) => ({ time: b.time, value: Number(sim.indicators.ema21[idx].toFixed(2)) }))); }  if (showVwap) { const vwapSeries = chart.addLineSeries({ color: '#a855f7', lineWidth: 1.5, lineStyle: 2, title: 'VWAP' }); vwapSeries.setData(cleanBars.map((b, idx) => ({ time: b.time, value: Number(sim.indicators.vwap[idx].toFixed(2)) }))); }  chart.timeScale().fitContent(); state.candleChart = chart;  // Populate Historical Trades Table document.getElementById('exp-trade-summary').textContent = `${sim.trades.length} historical trades • Win Rate: \${sim.winRate}% • Net P&L: \${sim.netProfitPct}%`;
+  document.getElementById('m-final-cap').textContent = `₹${result.endingCapital.toLocaleString('en-IN')}`;
+
+  document.getElementById('bt-chart-subtitle').textContent =
+    `${symbol} • ${STRATEGIES[strategyId].name} • Brokerage: ${brokeragePct}% | Slippage: ${slippagePct}%`;
+
+  renderEquityCurveChart(result.equityCurve);
+}
+
+function renderEquityCurveChart(equityData) {
+  const container = document.getElementById('equity-chart-container');
+  if (!container) return;
+  container.innerHTML = '';
+
+  if (typeof LightweightCharts === 'undefined') {
+    container.innerHTML = `<div class="loading-cell" style="padding:40px;text-align:center;">TradingView Chart library unavailable offline. Final Equity: ₹${equityData[equityData.length - 1]?.value.toLocaleString('en-IN') || '--'}</div>`;
+    return;
+  }
+
+  const width = container.clientWidth || 800;
+  const chart = LightweightCharts.createChart(container, {
+    width,
+    height: 360,
+    layout: { background: { color: '#121721' }, textColor: '#8b949e' },
+    grid: { vertLines: { color: '#1e2636' }, horzLines: { color: '#1e2636' } },
+    timeScale: { timeVisible: true, borderColor: '#263042' },
+    rightPriceScale: { borderColor: '#263042' }
+  });
+
+  const areaSeries = chart.addAreaSeries({
+    lineColor: '#2f81f7',
+    topColor: 'rgba(47, 129, 247, 0.35)',
+    bottomColor: 'rgba(47, 129, 247, 0.02)',
+    lineWidth: 2
+  });
+
+  const uniqueData = [];
+  let lastT = -1;
+  equityData.forEach(pt => {
+    if (pt.time > lastT) {
+      uniqueData.push(pt);
+      lastT = pt.time;
+    }
+  });
+
+  areaSeries.setData(uniqueData);
+  chart.timeScale().fitContent();
+  state.equityChart = chart;
+}
+
+function renderTradeExplorer() {
+  const symbol = document.getElementById('exp-symbol')?.value || 'RELIANCE';
+  const strategyId = document.getElementById('exp-strategy')?.value || 'EMA_RSI';
+  const showEma = document.getElementById('toggle-ema')?.checked;
+  const showVwap = document.getElementById('toggle-vwap')?.checked;
+
+  const bars = state.marketData[symbol] || [];
+  if (!bars.length) return;
+
+  const sim = runBacktestSimulation({ bars, strategyId });
+  const container = document.getElementById('candlestick-chart-container');
+  if (container) {
+    container.innerHTML = '';
+
+    if (typeof LightweightCharts === 'undefined') {
+      container.innerHTML = `<div class="loading-cell" style="padding:40px;text-align:center;">TradingView Chart CDN blocked/offline. Review executed signals in the table below.</div>`;
+    } else {
+      const width = container.clientWidth || 900;
+      const chart = LightweightCharts.createChart(container, {
+        width,
+        height: 460,
+        layout: { background: { color: '#121721' }, textColor: '#8b949e' },
+        grid: { vertLines: { color: '#1e2636' }, horzLines: { color: '#1e2636' } },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+        timeScale: { timeVisible: true, borderColor: '#263042' },
+        rightPriceScale: { borderColor: '#263042' }
+      });
+
+      const candleSeries = chart.addCandlestickSeries({
+        upColor: '#00c853',
+        downColor: '#ff3b5c',
+        borderVisible: false,
+        wickUpColor: '#00c853',
+        wickDownColor: '#ff3b5c'
+      });
+
+      const cleanBars = [];
+      let prevTime = -1;
+      bars.forEach(b => {
+        if (b.time > prevTime) {
+          cleanBars.push(b);
+          prevTime = b.time;
+        }
+      });
+
+      candleSeries.setData(cleanBars);
+
+      const markers = [];
+      sim.trades.forEach(t => {
+        markers.push({
+          time: t.entryTime,
+          position: t.side === 'BUY' ? 'belowBar' : 'aboveBar',
+          color: t.side === 'BUY' ? '#00c853' : '#ff3b5c',
+          shape: t.side === 'BUY' ? 'arrowUp' : 'arrowDown',
+          text: `${t.side} @ ₹${t.entryPrice}`
+        });
+        markers.push({
+          time: t.exitTime,
+          position: t.side === 'BUY' ? 'aboveBar' : 'belowBar',
+          color: t.netPnl >= 0 ? '#39c5cf' : '#f59e0b',
+          shape: 'circle',
+          text: `EXIT (${t.netPnl >= 0 ? '+' : ''}₹${t.netPnl.toFixed(0)})`
+        });
+      });
+
+      markers.sort((a, b) => a.time - b.time);
+      candleSeries.setMarkers(markers);
+
+      if (showEma) {
+        const ema9Series = chart.addLineSeries({ color: '#39c5cf', lineWidth: 1.5, title: 'EMA 9' });
+        const ema21Series = chart.addLineSeries({ color: '#f59e0b', lineWidth: 1.5, title: 'EMA 21' });
+        ema9Series.setData(cleanBars.map((b, idx) => ({ time: b.time, value: Number(sim.indicators.ema9[idx].toFixed(2)) })));
+        ema21Series.setData(cleanBars.map((b, idx) => ({ time: b.time, value: Number(sim.indicators.ema21[idx].toFixed(2)) })));
+      }
+
+      if (showVwap) {
+        const vwapSeries = chart.addLineSeries({ color: '#a855f7', lineWidth: 1.5, lineStyle: 2, title: 'VWAP' });
+        vwapSeries.setData(cleanBars.map((b, idx) => ({ time: b.time, value: Number(sim.indicators.vwap[idx].toFixed(2)) })));
+      }
+
+      chart.timeScale().fitContent();
+      state.candleChart = chart;
+    }
+  }
+
+  document.getElementById('exp-trade-summary').textContent =
+    `${sim.trades.length} historical trades • Win Rate: ${sim.winRate}% • Net P&L: ${sim.netProfitPct}%`;
 
   const tbody = document.getElementById('explorer-trades-tbody');
+  if (!tbody) return;
+
   if (!sim.trades.length) {
-    tbody.innerHTML = `<tr><td colspan="11" class="loading-cell">No historical signals triggered for ${symbol} under${STRATEGIES[strategyId].name} in this window.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="11" class="loading-cell">No historical signals triggered for ${symbol} under ${STRATEGIES[strategyId].name} in this window.</td></tr>`;
     return;
   }
 
@@ -981,17 +1159,17 @@ function runBacktestFromForm() {
       const pnlClass = t.netPnl >= 0 ? 'text-bull' : 'text-bear';
       return `
         <tr>
-          <td>\${sim.trades.length - idx}</td>
+          <td>${sim.trades.length - idx}</td>
           <td><span class="signal-badge signal-${t.side}">${t.side}</span></td>
-          <td>\${new Date(t.entryTime * 1000).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })}</td>
-          <td>₹\${t.entryPrice.toFixed(2)}</td>
-          <td class="text-bull">₹\${t.target.toFixed(2)}</td>
-          <td class="text-bear">₹\${t.stopLoss.toFixed(2)}</td>
-          <td>\${new Date(t.exitTime * 1000).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })}</td>
-          <td>₹\${t.exitPrice.toFixed(2)}</td>
-          <td>\${t.exitReason}</td>
-          <td class="\${pnlClass}">${t.netPnl >= 0 ? '+' : ''}₹${t.netPnl.toFixed(2)}</td>
-          <td class="\${pnlClass}">${t.returnPct >= 0 ? '+' : ''}${t.returnPct}%</td>
+          <td>${new Date(t.entryTime * 1000).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })}</td>
+          <td>₹${t.entryPrice.toFixed(2)}</td>
+          <td class="text-bull">₹${t.target.toFixed(2)}</td>
+          <td class="text-bear">₹${t.stopLoss.toFixed(2)}</td>
+          <td>${new Date(t.exitTime * 1000).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })}</td>
+          <td>₹${t.exitPrice.toFixed(2)}</td>
+          <td>${t.exitReason}</td>
+          <td class="${pnlClass}">${t.netPnl >= 0 ? '+' : ''}₹${t.netPnl.toFixed(2)}</td>
+          <td class="${pnlClass}">${t.returnPct >= 0 ? '+' : ''}${t.returnPct}%</td>
         </tr>
       `;
     })
