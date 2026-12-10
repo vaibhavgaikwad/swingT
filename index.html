@@ -3,714 +3,311 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AlphaPulse India — NSE Swing Screener & Trade History</title>
-  <style>
-    :root {
-      --bg: #0b0f19;
-      --card: #131a2a;
-      --border: #1e293b;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --green: #10b981;
-      --red: #ef4444;
-      --amber: #f59e0b;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; }
-    .container { max-width: 1200px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
-    h1 { font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-    .badge { font-size: 0.75rem; background: rgba(56, 189, 248, 0.15); color: var(--accent); padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(56, 189, 248, 0.3); }
-    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; background: var(--card); padding: 16px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 24px; }
-    .control-group { display: flex; flex-direction: column; gap: 4px; }
-    label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-    input, select { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px; font-size: 0.88rem; }
-    button { background: var(--accent); color: #0b0f19; font-weight: 700; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 0.88rem; transition: opacity 0.2s; }
-    button:hover { opacity: 0.9; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
-    button.small { padding: 6px 10px; font-size: 0.78rem; }
-    .status-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); margin-bottom: 16px; }
-    .live-pill { padding: 3px 10px; border-radius: 999px; font-weight: 600; font-size: 0.78rem; }
-    .live-ok { background: rgba(16, 185, 129, 0.15); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.3); }
-    .live-err { background: rgba(239, 68, 68, 0.15); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.3); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; margin-bottom: 40px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
-    .card-header { display: flex; justify-content: space-between; align-items: flex-start; }
-    .ticker { font-size: 1.25rem; font-weight: 700; }
-    .cmp-tag { font-size: 0.85rem; color: var(--text); background: var(--bg); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); margin-left: 6px; }
-    .sector { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
-    .rr-pill { background: rgba(16, 185, 129, 0.15); color: var(--green); font-weight: 700; font-size: 0.8rem; padding: 4px 10px; border-radius: 6px; }
-    .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: var(--bg); padding: 12px; border-radius: 8px; border: 1px solid var(--border); }
-    .level-box span { display: block; font-size: 0.72rem; color: var(--muted); }
-    .level-box strong { font-size: 0.95rem; }
-    .entry { color: var(--accent); }
-    .sl { color: var(--red); }
-    .target { color: var(--green); }
-    .metrics { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 8px 0; }
-    .rationale { font-size: 0.88rem; color: #cbd5e1; }
-    .sizing { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25); color: var(--amber); padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; display: flex; justify-content: space-between; }
-    svg { width: 100%; height: 90px; background: var(--bg); border-radius: 8px; border: 1px solid var(--border); }
-    .error-banner { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; padding: 16px; border-radius: 12px; margin-bottom: 24px; font-size: 0.9rem; }
-
-    /* History Section */
-    .history-section { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
-    .history-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
-    .stats-row { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.85rem; }
-    .stat-chip { background: var(--bg); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; text-align: left; }
-    th, td { padding: 12px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    .status-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
-    .status-target { background: rgba(16, 185, 129, 0.16); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.35); }
-    .status-sl { background: rgba(239, 68, 68, 0.16); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.35); }
-    .status-open { background: rgba(56, 189, 248, 0.16); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35); }
-  </style>
+  <title>NSE/BSE Quant Terminal — Live Scanner, Strategy Engine & Backtester</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- TradingView Lightweight Charts v4.2.0 -->
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>AlphaPulse India <span class="badge">Live NSE Screener</span></h1>
-        <p style="color: var(--muted); font-size: 0.9rem; margin-top: 4px;">
-          Real-Time NSE Quotes • 21-EMA Trend Pullback + Volume Surge • Latest 20 Outcome Tracker
-        </p>
-      </div>
-      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-        <button class="secondary" onclick="exportCSV()">Export CSV</button>
-        <button id="scanBtn" onclick="runScreener()">Run Live NSE Scan</button>
-      </div>
-    </header>
-
-    <div class="controls">
-      <div class="control-group">
-        <label>Universe</label>
-        <select id="universeSelect">
-          <option value="NIFTY_LEADERS">Nifty 50 Liquid Leaders (15 Stocks)</option>
-          <option value="MIDCAP_MOMENTUM">Nifty Midcap High-Beta (12 Stocks)</option>
-        </select>
-      </div>
-      <div class="control-group">
-        <label>Trading Capital (₹)</label>
-        <input type="number" id="capitalInput" value="200000" step="10000" style="width: 130px;" onchange="renderCards()" />
-      </div>
-      <div class="control-group">
-        <label>Risk Per Trade (%)</label>
-        <input type="number" id="riskInput" value="1.5" step="0.25" min="0.25" max="5" style="width: 100px;" onchange="renderCards()" />
-      </div>
-      <div class="control-group">
-        <label>History Logging</label>
-        <select id="autoLogSelect">
-          <option value="AUTO">Auto-Move Top 5 to History</option>
-          <option value="MANUAL">Manual ("+ History" Button)</option>
-        </select>
-      </div>
-      <div class="control-group" style="flex: 1; min-width: 210px;">
-        <label>Optional Apps Script Proxy URL</label>
-        <input type="text" id="customProxyInput" placeholder="Leave blank for built-in multi-proxy" onchange="saveProxyPref()" />
-      </div>
-    </div>
-
-    <div class="status-bar">
-      <span id="statusText">Initializing live NSE connection...</span>
-      <span id="modeBadge" class="live-pill live-ok">Data Mode: Connecting...</span>
-    </div>
-
-    <div id="errorContainer"></div>
-    <div id="resultsGrid" class="grid"></div>
-
-    <!-- LATEST 20 HISTORY & OUTCOME TRACKER -->
-    <section class="history-section">
-      <div class="history-header">
-        <div>
-          <h2 style="font-size: 1.15rem; font-weight: 700;">Suggestion History & Result Tracker (Latest 20)</h2>
-          <p style="font-size: 0.82rem; color: var(--muted);">Tracks whether each suggestion hits Target or Stop-Loss against live NSE prices.</p>
-        </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button id="checkOutcomesBtn" class="secondary small" onclick="evaluateHistoryOutcomes()">Refresh Live Results</button>
-          <button class="secondary small" onclick="clearHistory()">Clear History</button>
-        </div>
-      </div>
-
-      <div id="historyStats" class="stats-row" style="margin-bottom: 14px;"></div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Date & Time</th>
-              <th>Stock</th>
-              <th>Strategy</th>
-              <th>Buy Price</th>
-              <th>Stop-Loss</th>
-              <th>Target</th>
-              <th>Live CMP</th>
-              <th>Result</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="historyBody"></tbody>
-        </table>
-      </div>
-    </section>
+  <!-- Top Risk & Data Disclaimer Banner -->
+  <div class="disclaimer-bar">
+    <span><strong>RISK DISCLOSURE:</strong> Technical indicators, confidence scores, and historical backtests are for educational and analytical purposes only. Past performance does not guarantee future profits. Trading in NSE/BSE equities involves substantial risk.</span>
+    <span id="market-session-badge" class="badge badge-neutral">NSE SESSION: CHECKING...</span>
   </div>
 
-  <script>
-    const STORAGE_KEY = "alphapulse_nse_history_v2";
-    const PROXY_PREF_KEY = "alphapulse_custom_proxy_v1";
-    const MAX_HISTORY_ITEMS = 20;
+  <!-- Header & Global Controls -->
+  <header class="terminal-header">
+    <div class="brand">
+      <div class="brand-logo">N₹</div>
+      <div>
+        <h1>BHARAT QUANT <span class="tag">NSE / BSE</span></h1>
+        <p class="subtitle">Multi-Strategy Algorithmic Scanner & Backtesting Engine</p>
+      </div>
+    </div>
 
-    const UNIVERSES = {
-      NIFTY_LEADERS: [
-        { symbol: "HDFCBANK.NS", name: "HDFC Bank", sector: "Private Banking" },
-        { symbol: "RELIANCE.NS", name: "Reliance Industries", sector: "Energy & Telecom" },
-        { symbol: "TCS.NS", name: "Tata Consultancy Services", sector: "IT Services" },
-        { symbol: "ICICIBANK.NS", name: "ICICI Bank", sector: "Private Banking" },
-        { symbol: "INFY.NS", name: "Infosys", sector: "IT Services" },
-        { symbol: "BHARTIARTL.NS", name: "Bharti Airtel", sector: "Telecom" },
-        { symbol: "LT.NS", name: "Larsen & Toubro", sector: "Infrastructure" },
-        { symbol: "SBIN.NS", name: "State Bank of India", sector: "PSU Banking" },
-        { symbol: "TATAMOTORS.NS", name: "Tata Motors", sector: "Automobiles" },
-        { symbol: "SUNPHARMA.NS", name: "Sun Pharma", sector: "Pharmaceuticals" },
-        { symbol: "AXISBANK.NS", name: "Axis Bank", sector: "Private Banking" },
-        { symbol: "BAJFINANCE.NS", name: "Bajaj Finance", sector: "NBFC" },
-        { symbol: "M&M.NS", name: "Mahindra & Mahindra", sector: "Automobiles" },
-        { symbol: "NTPC.NS", name: "NTPC Ltd", sector: "Power" },
-        { symbol: "TITAN.NS", name: "Titan Company", sector: "Consumer Discretionary" }
-      ],
-      MIDCAP_MOMENTUM: [
-        { symbol: "TRENT.NS", name: "Trent Ltd", sector: "Retail" },
-        { symbol: "BEL.NS", name: "Bharat Electronics", sector: "Defence" },
-        { symbol: "HAL.NS", name: "Hindustan Aeronautics", sector: "Defence" },
-        { symbol: "POLYCAB.NS", name: "Polycab India", sector: "Cables & Wires" },
-        { symbol: "PERSISTENT.NS", name: "Persistent Systems", sector: "Midcap IT" },
-        { symbol: "TVSMOTOR.NS", name: "TVS Motor", sector: "Automobiles" },
-        { symbol: "DIXON.NS", name: "Dixon Technologies", sector: "Electronics Mfg" },
-        { symbol: "CUMMINSIND.NS", name: "Cummins India", sector: "Capital Goods" },
-        { symbol: "RECLTD.NS", name: "REC Limited", sector: "Power Finance" },
-        { symbol: "PFC.NS", name: "Power Finance Corp", sector: "Power Finance" },
-        { symbol: "INDHOTEL.NS", name: "Indian Hotels", sector: "Hospitality" },
-        { symbol: "AUROPHARMA.NS", name: "Aurobindo Pharma", sector: "Pharmaceuticals" }
-      ]
-    };
+    <div class="header-controls">
+      <div class="data-status-pill" id="data-source-indicator" title="Shows active market feed status">
+        <span class="pulse-dot"></span>
+        <span id="data-source-text">INITIALIZING FEED...</span>
+      </div>
 
-    let topSetups = [];
-    const liveDataCache = {};
+      <div class="control-group">
+        <label for="exchange-select">Exchange</label>
+        <select id="exchange-select">
+          <option value="NS" selected>NSE (.NS)</option>
+          <option value="BO">BSE (.BO)</option>
+        </select>
+      </div>
 
-    function saveProxyPref() {
-      const val = document.getElementById("customProxyInput").value.trim();
-      localStorage.setItem(PROXY_PREF_KEY, val);
-    }
+      <div class="control-group">
+        <label for="timeframe-select">Mode / Interval</label>
+        <select id="timeframe-select">
+          <option value="15m" selected>Intraday (15m)</option>
+          <option value="1h">Intraday (1H)</option>
+          <option value="1d">Swing (1D)</option>
+        </select>
+      </div>
 
-    function loadProxyPref() {
-      const saved = localStorage.getItem(PROXY_PREF_KEY) || "";
-      document.getElementById("customProxyInput").value = saved;
-    }
+      <div class="control-group">
+        <label for="refresh-interval">Auto-Refresh</label>
+        <select id="refresh-interval">
+          <option value="15000">15 sec</option>
+          <option value="30000" selected>30 sec</option>
+          <option value="60000">60 sec</option>
+          <option value="0">Paused</option>
+        </select>
+      </div>
 
-    // --- History Storage Helpers (Capped at Latest 20) ---
-    function loadHistory() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed.slice(0, MAX_HISTORY_ITEMS) : [];
-      } catch {
-        return [];
-      }
-    }
+      <button id="btn-refresh-now" class="btn btn-primary">↻ Sync Now</button>
+      <button id="btn-api-settings" class="btn btn-secondary">⚙ API Config</button>
+    </div>
+  </header>
 
-    function saveHistory(list) {
-      const trimmed = list.slice(0, MAX_HISTORY_ITEMS);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
-      renderHistory();
-    }
+  <!-- Main Navigation Tabs -->
+  <nav class="terminal-nav">
+    <button class="nav-tab active" data-tab="scanner">1. Top 10 Live Scanner & Strategies</button>
+    <button class="nav-tab" data-tab="backtester">2. Strategy Backtesting Engine</button>
+    <button class="nav-tab" data-tab="explorer">3. Historical Trade Explorer & Chart</button>
+  </nav>
 
-    function addSetupToHistory(setup) {
-      const history = loadHistory();
-      const todayKey = new Date().toLocaleDateString("en-IN");
+  <!-- Error / Alert Toast Container -->
+  <div id="alert-banner" class="alert-banner hidden"></div>
 
-      const duplicate = history.find(
-        h => h.symbol === setup.symbol && h.dateStr === todayKey && h.status === "OPEN"
-      );
-      if (duplicate) return;
+  <main class="terminal-container">
+    <!-- ==================== TAB 1: TOP 10 LIVE SCANNER ==================== -->
+    <section id="tab-scanner" class="tab-panel active">
+      <!-- Strategy Leaderboard (Auto-Highlights Best Strategy) -->
+      <div class="section-header">
+        <div>
+          <h2>Algorithmic Strategy Leaderboard</h2>
+          <p class="muted">Evaluated across historical universe candles (no look-ahead bias). Best strategy highlighted automatically.</p>
+        </div>
+        <div class="filter-bar">
+          <input type="text" id="scanner-search" placeholder="Filter symbol (e.g. RELIANCE, TCS)..." />
+          <select id="strategy-filter">
+            <option value="ALL">All 4 Strategies</option>
+            <option value="EMA_RSI">EMA Crossover + RSI</option>
+            <option value="VWAP_ST">VWAP + Supertrend</option>
+            <option value="MACD_ADX">MACD + ADX Trend</option>
+            <option value="BB_RSI">Bollinger + RSI Reversion</option>
+          </select>
+          <select id="signal-filter">
+            <option value="ALL">All Signals</option>
+            <option value="BUY">BUY Only</option>
+            <option value="SELL">SELL Only</option>
+          </select>
+        </div>
+      </div>
 
-      const record = {
-        id: `${setup.symbol}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        timestamp: Date.now(),
-        dateStr: todayKey,
-        timeStr: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
-        symbol: setup.symbol,
-        ticker: setup.ticker,
-        strategy: setup.strategy,
-        buyPrice: Number(setup.cmp.toFixed(2)),
-        stopLoss: Number(setup.stopLoss.toFixed(2)),
-        targetPrice: Number(setup.targetPrice.toFixed(2)),
-        latestPrice: Number(setup.cmp.toFixed(2)),
-        status: "OPEN"
-      };
+      <div id="strategy-cards-grid" class="strategy-grid">
+        <!-- Populated dynamically via JS -->
+      </div>
 
-      saveHistory([record, ...history]);
-    }
+      <!-- Top 10 Ranked Stocks Table -->
+      <div class="card table-card">
+        <div class="card-header">
+          <div>
+            <h3>Top 10 Intraday & Swing Opportunities</h3>
+            <span class="muted">Ranked by Composite Confidence Score (0–100): Trend Alignment, Momentum, Volume Surge & ADX Strength</span>
+          </div>
+          <span id="last-updated-time" class="mono muted">Last sync: --:--:--</span>
+        </div>
 
-    function manualMoveToHistory(index) {
-      if (topSetups[index]) addSetupToHistory(topSetups[index]);
-    }
+        <div class="table-responsive">
+          <table class="data-table" id="scanner-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Symbol</th>
+                <th>LTP (₹)</th>
+                <th>Chg %</th>
+                <th>Signal & Strategy</th>
+                <th>Confidence</th>
+                <th>RSI (14)</th>
+                <th>MACD</th>
+                <th>EMA 9 / 21 / 50</th>
+                <th>VWAP (₹)</th>
+                <th>ADX</th>
+                <th>Entry (₹)</th>
+                <th>Target (₹)</th>
+                <th>Stop Loss (₹)</th>
+                <th>R:R</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="scanner-tbody">
+              <tr><td colspan="16" class="loading-cell">Fetching NSE/BSE market data & computing indicators...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
 
-    function setManualOutcome(id, newStatus) {
-      const history = loadHistory().map(item =>
-        item.id === id ? { ...item, status: newStatus } : item
-      );
-      saveHistory(history);
-    }
+    <!-- ==================== TAB 2: ADVANCED BACKTESTER ==================== -->
+    <section id="tab-backtester" class="tab-panel">
+      <div class="backtest-layout">
+        <!-- Backtest Configuration Sidebar -->
+        <aside class="card config-panel">
+          <h3>Backtest Parameters</h3>
+          <form id="backtest-form">
+            <div class="form-group">
+              <label for="bt-symbol">NSE/BSE Stock</label>
+              <select id="bt-symbol"></select>
+            </div>
 
-    function clearHistory() {
-      localStorage.removeItem(STORAGE_KEY);
-      renderHistory();
-    }
+            <div class="form-group">
+              <label for="bt-strategy">Trading Strategy</label>
+              <select id="bt-strategy">
+                <option value="EMA_RSI">1. EMA Crossover (9/21) + RSI (14)</option>
+                <option value="VWAP_ST">2. VWAP + Supertrend (10, 3)</option>
+                <option value="MACD_ADX">3. MACD (12,26,9) + ADX (>25)</option>
+                <option value="BB_RSI">4. Bollinger Bands (20,2) + RSI Mean Reversion</option>
+              </select>
+            </div>
 
-    // --- Multi-Proxy Live NSE Fetcher (Zero Fake Fallback) ---
-    async function fetchWithTimeout(url, timeoutMs = 8000) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, { signal: controller.signal });
-        clearTimeout(timer);
-        return res;
-      } catch (err) {
-        clearTimeout(timer);
-        throw err;
-      }
-    }
+            <div class="form-row">
+              <div class="form-group">
+                <label for="bt-start-date">Start Date</label>
+                <input type="date" id="bt-start-date" required />
+              </div>
+              <div class="form-group">
+                <label for="bt-end-date">End Date</label>
+                <input type="date" id="bt-end-date" required />
+              </div>
+            </div>
 
-    async function fetchLiveNSEStock(symbol) {
-      const cacheBuster = `&_t=${Math.floor(Date.now() / 60000)}`;
-      const y1 = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=6mo&interval=1d${cacheBuster}`;
-      const y2 = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=6mo&interval=1d${cacheBuster}`;
+            <div class="form-group">
+              <label for="bt-capital">Initial Capital (₹)</label>
+              <input type="number" id="bt-capital" value="500000" min="10000" step="10000" required />
+            </div>
 
-      const customProxy = document.getElementById("customProxyInput").value.trim();
-      const proxyCandidates = [];
+            <div class="form-row">
+              <div class="form-group">
+                <label for="bt-brokerage">Brokerage + Taxes (%)</label>
+                <input type="number" id="bt-brokerage" value="0.05" min="0" max="2" step="0.01" title="Includes Zerodha/Upstox flat fee + STT + Exchange + GST equivalent" />
+              </div>
+              <div class="form-group">
+                <label for="bt-slippage">Slippage (%)</label>
+                <input type="number" id="bt-slippage" value="0.05" min="0" max="2" step="0.01" />
+              </div>
+            </div>
 
-      if (customProxy) {
-        const sep = customProxy.includes("?") ? "&" : "?";
-        proxyCandidates.push(`${customProxy}${sep}url=${encodeURIComponent(y1)}`);
-      }
+            <div class="form-group">
+              <label for="bt-sizing">Position Sizing (% of Equity / Trade)</label>
+              <input type="number" id="bt-sizing" value="25" min="5" max="100" step="5" />
+            </div>
 
-      proxyCandidates.push(
-        `https://corsproxy.io/?url=${encodeURIComponent(y1)}`,
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(y2)}`,
-        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(y1)}`
-      );
+            <button type="submit" class="btn btn-primary btn-block">▶ Run Historical Backtest</button>
+          </form>
+          <p class="footnote">Execution Model: Signal evaluated at bar <code>t</code> close; order filled at bar <code>t+1</code> open adjusted for slippage & statutory charges.</p>
+        </aside>
 
-      for (const proxyUrl of proxyCandidates) {
-        try {
-          const res = await fetchWithTimeout(proxyUrl, 7500);
-          if (!res.ok) continue;
-          const text = await res.text();
-          const data = JSON.parse(text);
-          const result = data?.chart?.result?.[0];
-          if (!result || !result.timestamp || !result.indicators?.quote?.[0]) continue;
+        <!-- Backtest Metrics & Equity Curve -->
+        <div class="backtest-results">
+          <div class="metrics-grid" id="bt-metrics-grid">
+            <div class="metric-card"><span class="metric-label">Total Trades</span><strong id="m-total-trades">--</strong></div>
+            <div class="metric-card"><span class="metric-label">Winning / Losing</span><strong id="m-win-loss">-- / --</strong></div>
+            <div class="metric-card"><span class="metric-label">Win Rate</span><strong id="m-win-rate">--%</strong></div>
+            <div class="metric-card"><span class="metric-label">Net Profit (%)</span><strong id="m-net-profit">--%</strong></div>
+            <div class="metric-card"><span class="metric-label">CAGR</span><strong id="m-cagr">--%</strong></div>
+            <div class="metric-card"><span class="metric-label">Max Drawdown</span><strong id="m-max-dd" class="text-danger">--%</strong></div>
+            <div class="metric-card"><span class="metric-label">Profit Factor</span><strong id="m-profit-factor">--</strong></div>
+            <div class="metric-card"><span class="metric-label">Ending Capital</span><strong id="m-final-cap">₹--</strong></div>
+          </div>
 
-          const meta = result.meta || {};
-          const quote = result.indicators.quote[0];
-          const candles = [];
-
-          for (let i = 0; i < result.timestamp.length; i++) {
-            if (quote.close[i] != null && quote.high[i] != null && quote.low[i] != null) {
-              candles.push({
-                timestamp: result.timestamp[i] * 1000,
-                open: quote.open[i] ?? quote.close[i],
-                high: quote.high[i],
-                low: quote.low[i],
-                close: quote.close[i],
-                volume: quote.volume[i] || 0
-              });
-            }
-          }
-
-          if (candles.length < 30) continue;
-
-          // Use Yahoo's exact regularMarketPrice from meta when available so CMP matches live NSE tick
-          const liveMarketPrice = Number(meta.regularMarketPrice) || candles[candles.length - 1].close;
-          candles[candles.length - 1].close = liveMarketPrice;
-          candles[candles.length - 1].high = Math.max(candles[candles.length - 1].high, liveMarketPrice);
-          candles[candles.length - 1].low = Math.min(candles[candles.length - 1].low, liveMarketPrice);
-
-          const payload = { cmp: liveMarketPrice, candles };
-          liveDataCache[symbol] = payload;
-          return payload;
-        } catch {
-          // Try next proxy in waterfall
-        }
-      }
-
-      throw new Error(`Live feed unreachable for ${symbol}`);
-    }
-
-    // --- Technical Indicators ---
-    function calcEMA(prices, period) {
-      const k = 2 / (period + 1);
-      let ema = [prices[0]];
-      for (let i = 1; i < prices.length; i++) {
-        ema.push(prices[i] * k + ema[i - 1] * (1 - k));
-      }
-      return ema;
-    }
-
-    function calcSMA(prices, period) {
-      const len = Math.min(prices.length, period);
-      const slice = prices.slice(-len);
-      return slice.reduce((a, b) => a + b, 0) / len;
-    }
-
-    function calcRSI(prices, period = 14) {
-      if (prices.length <= period) return 50;
-      let gains = 0, losses = 0;
-      for (let i = prices.length - period; i < prices.length; i++) {
-        const diff = prices[i] - prices[i - 1];
-        if (diff >= 0) gains += diff;
-        else losses -= diff;
-      }
-      if (losses === 0) return 70;
-      const rs = (gains / period) / (losses / period);
-      return 100 - (100 / (1 + rs));
-    }
-
-    function calcATR(candles, period = 14) {
-      if (candles.length <= period) return candles[candles.length - 1].close * 0.02;
-      let trs = [];
-      for (let i = 1; i < candles.length; i++) {
-        const h = candles[i].high, l = candles[i].low, pc = candles[i - 1].close;
-        trs.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
-      }
-      const recent = trs.slice(-period);
-      return recent.reduce((a, b) => a + b, 0) / period;
-    }
-
-    function evaluateSetup(stock, liveData) {
-      const { cmp, candles } = liveData;
-      const closes = candles.map(c => c.close);
-      const volumes = candles.map(c => c.volume);
-      const prev = candles[candles.length - 2];
-
-      const ema21Series = calcEMA(closes, 21);
-      const ema21 = ema21Series[ema21Series.length - 1];
-      const sma50 = calcSMA(closes, 50);
-      const rsi14 = calcRSI(closes, 14);
-      const atr14 = calcATR(candles, 14);
-      const avgVol20 = calcSMA(volumes.slice(0, -1), 20);
-      const lastVol = volumes[volumes.length - 1];
-      const volRatio = avgVol20 > 0 ? lastVol / avgVol20 : 1.0;
-
-      const distFromEma = Math.abs(cmp - ema21) / ema21;
-      let score = 0;
-      if (cmp > sma50) score += 30;
-      if (cmp >= ema21 * 0.985 && cmp <= ema21 * 1.04) score += 30;
-      if (rsi14 >= 40 && rsi14 <= 65) score += 20;
-      if (volRatio >= 1.05) score += 20;
-
-      const entryLow = cmp;
-      const entryHigh = Math.max(cmp * 1.004, prev.high);
-      const stopLoss = entryLow - (1.5 * atr14);
-      const riskPerShare = Math.max(0.5, entryLow - stopLoss);
-      const targetPrice = entryLow + (2.2 * riskPerShare);
-
-      const strategy = distFromEma < 0.02 ? "21-EMA Pullback Bounce" : (cmp > sma50 ? "Trend Continuation" : "Oversold Mean Reversion");
-      const trendNote = cmp > sma50
-        ? `Trading above 50-SMA (₹${sma50.toFixed(1)})`
-        : `Testing support below 50-SMA (₹${sma50.toFixed(1)})`;
-
-      const whyBuy = `${trendNote} with 21-EMA at ₹${ema21.toFixed(1)}. Daily RSI(14) is ${rsi14.toFixed(1)} with ${volRatio.toFixed(2)}× 20-day average volume.`;
-
-      return {
-        symbol: stock.symbol,
-        ticker: stock.symbol.replace(".NS", ""),
-        name: stock.name,
-        sector: stock.sector,
-        cmp,
-        score,
-        strategy,
-        entryLow,
-        entryHigh,
-        stopLoss,
-        targetPrice,
-        rsi14,
-        volRatio,
-        ema21,
-        whyBuy,
-        recentCloses: closes.slice(-25),
-        recentEma: ema21Series.slice(-25)
-      };
-    }
-
-    function buildMiniChartSVG(closes, ema, entry, sl, target) {
-      const allVals = [...closes, sl, target];
-      const min = Math.min(...allVals) * 0.995;
-      const max = Math.max(...allVals) * 1.005;
-      const w = 300, h = 90;
-      const toY = v => h - ((v - min) / (max - min || 1)) * h;
-      const toX = i => (i / (closes.length - 1)) * w;
-
-      const pricePts = closes.map((c, i) => `${toX(i).toFixed(1)},${toY(c).toFixed(1)}`).join(" ");
-      const emaPts = ema.map((e, i) => `${toX(i).toFixed(1)},${toY(e).toFixed(1)}`).join(" ");
-
-      return `
-        <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
-          <line x1="0" y1="${toY(target)}" x2="${w}" y2="${toY(target)}" stroke="#10b981" stroke-dasharray="3,3" stroke-width="1"/>
-          <line x1="0" y1="${toY(entry)}" x2="${w}" y2="${toY(entry)}" stroke="#38bdf8" stroke-dasharray="3,3" stroke-width="1"/>
-          <line x1="0" y1="${toY(sl)}" x2="${w}" y2="${toY(sl)}" stroke="#ef4444" stroke-dasharray="3,3" stroke-width="1"/>
-          <polyline fill="none" stroke="#f59e0b" stroke-width="1.4" points="${emaPts}" opacity="0.8"/>
-          <polyline fill="none" stroke="#f1f5f9" stroke-width="2" points="${pricePts}"/>
-        </svg>
-      `;
-    }
-
-    function renderCards() {
-      const grid = document.getElementById("resultsGrid");
-      const capital = parseFloat(document.getElementById("capitalInput").value) || 200000;
-      const riskPct = parseFloat(document.getElementById("riskInput").value) || 1.5;
-      const maxRiskINR = capital * (riskPct / 100);
-
-      grid.innerHTML = topSetups.map((s, idx) => {
-        const riskPerShare = Math.max(0.5, s.entryLow - s.stopLoss);
-        const qty = Math.max(1, Math.floor(maxRiskINR / riskPerShare));
-        const slPct = (((s.stopLoss - s.entryLow) / s.entryLow) * 100).toFixed(1);
-        const tgtPct = (((s.targetPrice - s.entryLow) / s.entryLow) * 100).toFixed(1);
-
-        return `
           <div class="card">
             <div class="card-header">
-              <div>
-                <div class="ticker">
-                  ${s.ticker}
-                  <span class="cmp-tag">CMP ₹${s.cmp.toFixed(2)}</span>
-                </div>
-                <div class="sector">${s.name} • ${s.sector}</div>
-              </div>
-              <div style="display:flex; gap:6px; align-items:center;">
-                <span class="rr-pill">1 : 2.2 R:R</span>
-                <button class="secondary small" onclick="manualMoveToHistory(${idx})">+ History</button>
-              </div>
+              <h3>Portfolio Equity Curve (₹)</h3>
+              <span id="bt-chart-subtitle" class="muted">Run a backtest to plot net equity growth after brokerage & slippage</span>
             </div>
-
-            ${buildMiniChartSVG(s.recentCloses, s.recentEma, s.entryLow, s.stopLoss, s.targetPrice)}
-
-            <div class="levels">
-              <div class="level-box">
-                <span>BUY ZONE</span>
-                <strong class="entry">₹${s.entryLow.toFixed(1)}–${s.entryHigh.toFixed(1)}</strong>
-              </div>
-              <div class="level-box">
-                <span>STOP LOSS (${slPct}%)</span>
-                <strong class="sl">₹${s.stopLoss.toFixed(1)}</strong>
-              </div>
-              <div class="level-box">
-                <span>TARGET (+${tgtPct}%)</span>
-                <strong class="target">₹${s.targetPrice.toFixed(1)}</strong>
-              </div>
-            </div>
-
-            <div class="metrics">
-              <span>Strategy: <strong>${s.strategy}</strong></span>
-              <span>RSI: <strong>${s.rsi14.toFixed(1)}</strong></span>
-              <span>Vol: <strong>${s.volRatio.toFixed(2)}×</strong></span>
-            </div>
-
-            <p class="rationale">${s.whyBuy}</p>
-
-            <div class="sizing">
-              <span>Position Size (₹${maxRiskINR.toFixed(0)} risk):</span>
-              <strong>Buy ${qty} Qty (~₹${(qty * s.entryLow).toLocaleString("en-IN", { maximumFractionDigits: 0 })})</strong>
-            </div>
+            <div id="equity-chart-container" class="chart-box"></div>
           </div>
-        `;
-      }).join("");
-    }
+        </div>
+      </div>
+    </section>
 
-    async function evaluateHistoryOutcomes() {
-      const btn = document.getElementById("checkOutcomesBtn");
-      btn.disabled = true;
-      btn.textContent = "Checking Live...";
-
-      const history = loadHistory();
-      for (const item of history) {
-        let liveData = liveDataCache[item.symbol];
-        if (!liveData) {
-          try {
-            liveData = await fetchLiveNSEStock(item.symbol);
-          } catch {
-            continue;
-          }
-        }
-
-        item.latestPrice = Number(liveData.cmp.toFixed(2));
-
-        if (item.status === "OPEN") {
-          const relevantCandles = liveData.candles.filter(c => c.timestamp >= item.timestamp - 86400000);
-          const checkSet = relevantCandles.length ? relevantCandles : [liveData.candles[liveData.candles.length - 1]];
-
-          for (const c of checkSet) {
-            if (c.low <= item.stopLoss) {
-              item.status = "STOPLOSS_HIT";
-              break;
-            }
-            if (c.high >= item.targetPrice) {
-              item.status = "TARGET_HIT";
-              break;
-            }
-          }
-        }
-      }
-
-      saveHistory(history);
-      btn.disabled = false;
-      btn.textContent = "Refresh Live Results";
-    }
-
-    function renderHistory() {
-      const history = loadHistory();
-      const tbody = document.getElementById("historyBody");
-      const statsRow = document.getElementById("historyStats");
-
-      const targetHits = history.filter(h => h.status === "TARGET_HIT").length;
-      const slHits = history.filter(h => h.status === "STOPLOSS_HIT").length;
-      const openCount = history.filter(h => h.status === "OPEN").length;
-      const closedCount = targetHits + slHits;
-      const winRate = closedCount > 0 ? ((targetHits / closedCount) * 100).toFixed(1) + "%" : "—";
-
-      statsRow.innerHTML = `
-        <div class="stat-chip">Tracked (Max 20): <strong>${history.length} / 20</strong></div>
-        <div class="stat-chip" style="color: var(--green);">Target Hit: <strong>${targetHits}</strong></div>
-        <div class="stat-chip" style="color: var(--red);">Stop-Loss Hit: <strong>${slHits}</strong></div>
-        <div class="stat-chip" style="color: var(--accent);">Open: <strong>${openCount}</strong></div>
-        <div class="stat-chip">Closed Win Rate: <strong>${winRate}</strong></div>
-      `;
-
-      if (!history.length) {
-        tbody.innerHTML = `<tr><td colspan="9" style="color: var(--muted); text-align: center; padding: 20px;">No trade history logged yet. Run a scan or click "+ History" on any stock card.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = history.map(item => {
-        let badge = `<span class="status-pill status-open">OPEN</span>`;
-        if (item.status === "TARGET_HIT") {
-          badge = `<span class="status-pill status-target">TARGET HIT</span>`;
-        } else if (item.status === "STOPLOSS_HIT") {
-          badge = `<span class="status-pill status-sl">STOP-LOSS HIT</span>`;
-        }
-
-        return `
-          <tr>
-            <td>${item.dateStr} <span style="color:var(--muted);font-size:0.78rem;">${item.timeStr}</span></td>
-            <td><strong>${item.ticker}</strong></td>
-            <td style="color:var(--muted);">${item.strategy}</td>
-            <td style="color:var(--accent);">₹${item.buyPrice.toFixed(2)}</td>
-            <td style="color:var(--red);">₹${item.stopLoss.toFixed(2)}</td>
-            <td style="color:var(--green);">₹${item.targetPrice.toFixed(2)}</td>
-            <td><strong>₹${item.latestPrice.toFixed(2)}</strong></td>
-            <td>${badge}</td>
-            <td>
-              <button class="secondary small" onclick="setManualOutcome('${item.id}', 'TARGET_HIT')">✓ Target</button>
-              <button class="secondary small" onclick="setManualOutcome('${item.id}', 'STOPLOSS_HIT')">✕ SL</button>
-            </td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    async function runScreener() {
-      const btn = document.getElementById("scanBtn");
-      const status = document.getElementById("statusText");
-      const modeBadge = document.getElementById("modeBadge");
-      const errorContainer = document.getElementById("errorContainer");
-      const universeKey = document.getElementById("universeSelect").value;
-      const autoLog = document.getElementById("autoLogSelect").value === "AUTO";
-      const stocks = UNIVERSES[universeKey];
-
-      btn.disabled = true;
-      btn.textContent = "Fetching Live NSE...";
-      errorContainer.innerHTML = "";
-      status.textContent = `Fetching real-time NSE quotes for ${stocks.length} stocks...`;
-
-      const evaluated = [];
-      let liveCount = 0;
-
-      // Fetch in parallel batches of 5 so proxies don't throttle
-      const batchSize = 5;
-      for (let i = 0; i < stocks.length; i += batchSize) {
-        const batch = stocks.slice(i, i + batchSize);
-        const batchResults = await Promise.all(
-          batch.map(async stock => {
-            try {
-              const liveData = await fetchLiveNSEStock(stock.symbol);
-              liveCount++;
-              return evaluateSetup(stock, liveData);
-            } catch {
-              return null;
-            }
-          })
-        );
-        batchResults.forEach(item => { if (item) evaluated.push(item); });
-        status.textContent = `Fetched ${liveCount}/${stocks.length} live NSE feeds...`;
-      }
-
-      if (evaluated.length === 0) {
-        modeBadge.className = "live-pill live-err";
-        modeBadge.textContent = "Data Mode: Proxy Blocked";
-        status.textContent = "Could not reach Yahoo Finance through public CORS proxies.";
-        errorContainer.innerHTML = `
-          <div class="error-banner">
-            <strong>Live NSE Feed Blocked by Browser/Network Proxy:</strong> Public CORS proxies were rate-limited by your network. No fake prices are shown.<br/>
-            Click <strong>Run Live NSE Scan</strong> again in a few seconds, or paste a Google Apps Script proxy URL in the box above for 100% reliable live NSE data.
+    <!-- ==================== TAB 3: HISTORICAL TRADE EXPLORER ==================== -->
+    <section id="tab-explorer" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Interactive Candlestick & Historical Signal Explorer</h3>
+            <span class="muted">Inspect historical BUY/SELL markers, EMA overlays, VWAP, entry/exit prices, and realized P&L</span>
           </div>
-        `;
-        topSetups = [];
-        renderCards();
-        btn.disabled = false;
-        btn.textContent = "Run Live NSE Scan";
-        return;
-      }
+          <div class="explorer-controls">
+            <select id="exp-symbol"></select>
+            <select id="exp-strategy">
+              <option value="EMA_RSI">EMA Crossover + RSI</option>
+              <option value="VWAP_ST">VWAP + Supertrend</option>
+              <option value="MACD_ADX">MACD + ADX Trend</option>
+              <option value="BB_RSI">Bollinger + RSI Reversion</option>
+            </select>
+            <label class="checkbox-label"><input type="checkbox" id="toggle-ema" checked /> EMA 9/21/50</label>
+            <label class="checkbox-label"><input type="checkbox" id="toggle-vwap" checked /> VWAP</label>
+          </div>
+        </div>
 
-      evaluated.sort((a, b) => b.score - a.score || b.volRatio - a.volRatio);
-      topSetups = evaluated.slice(0, 5);
+        <div id="candlestick-chart-container" class="chart-box-large"></div>
+      </div>
 
-      if (autoLog) {
-        [...topSetups].reverse().forEach(s => addSetupToHistory(s));
-      }
+      <div class="card table-card">
+        <div class="card-header">
+          <h3>Executed Historical Trade Log</h3>
+          <span id="exp-trade-summary" class="mono muted">0 signals found</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Type</th>
+                <th>Entry Time</th>
+                <th>Entry Price (₹)</th>
+                <th>Target (₹)</th>
+                <th>Stop Loss (₹)</th>
+                <th>Exit Time</th>
+                <th>Exit Price (₹)</th>
+                <th>Exit Reason</th>
+                <th>Net P&L (₹)</th>
+                <th>Return %</th>
+              </tr>
+            </thead>
+            <tbody id="explorer-trades-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
 
-      await evaluateHistoryOutcomes();
+  <!-- API Configuration Modal -->
+  <div id="api-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Market Data Feed Configuration</h3>
+        <button id="btn-close-modal" class="btn-icon">✕</button>
+      </div>
+      <p class="muted">Configure live data routing. By default, the app queries NSE/BSE endpoints via a CORS relay and falls back transparently to calibrated historical simulation if offline or rate-limited.</p>
+      <div class="form-group">
+        <label for="api-provider">Data Provider Mode</label>
+        <select id="api-provider">
+          <option value="AUTO" selected>Auto (Live Yahoo NSE/BSE via Proxy → Fallback Sim)</option>
+          <option value="TWELVEDATA">Twelve Data API (Requires Free API Key)</option>
+          <option value="SIMULATED">Deterministic Historical Simulation (Offline Safe)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="api-key-input">Optional API Key (Twelve Data / Custom Relay)</label>
+        <input type="password" id="api-key-input" placeholder="Paste API key if using Twelve Data..." />
+      </div>
+      <div class="modal-actions">
+        <button id="btn-save-api" class="btn btn-primary">Save & Reload Feed</button>
+      </div>
+    </div>
+  </div>
 
-      modeBadge.className = "live-pill live-ok";
-      modeBadge.textContent = `Data Mode: Live NSE (${liveCount}/${stocks.length} Verified)`;
-      status.textContent = `Scan complete • Showing real NSE prices (${new Date().toLocaleTimeString()})`;
-
-      renderCards();
-      renderHistory();
-      btn.disabled = false;
-      btn.textContent = "Run Live NSE Scan";
-    }
-
-    function exportCSV() {
-      if (!topSetups.length) return;
-      const headers = ["Ticker", "Name", "Live_CMP_INR", "Strategy", "Buy_Low_INR", "Buy_High_INR", "Stop_Loss_INR", "Target_INR", "RSI_14", "Vol_Ratio"];
-      const rows = topSetups.map(s => [
-        s.ticker, `"${s.name}"`, s.cmp.toFixed(2), `"${s.strategy}"`,
-        s.entryLow.toFixed(2), s.entryHigh.toFixed(2),
-        s.stopLoss.toFixed(2), s.targetPrice.toFixed(2),
-        s.rsi14.toFixed(1), s.volRatio.toFixed(2)
-      ].join(","));
-      const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `NSE_Live_Setups_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      loadProxyPref();
-      renderHistory();
-      runScreener();
-    });
-  </script>
+  <script src="script.js"></script>
 </body>
 </html>
